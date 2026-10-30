@@ -1,4 +1,14 @@
 # RUN_PARMS: oracle.png [MAP2IMG] -s 640 480 -m oracle.map -l oracle -o result/oracle.png
+#
+# matches one feature
+# RUN_PARMS: oracle_query_test001.txt [MAPSERV] QUERY_STRING='map=[MAPFILE]&mode=itemnquery&qlayer=oracle_query&qformat=oracle_query&qitem=name&qstring=Apple' > [RESULT_DEMIME]
+#
+# a quote in qstring is escaped: "name" = 'O''Brien'
+# RUN_PARMS: oracle_query_test002.txt [MAPSERV] QUERY_STRING='map=[MAPFILE]&mode=itemnquery&qlayer=oracle_query&qformat=oracle_query&qitem=name&qstring=O%27Brien' > [RESULT_DEMIME]
+#
+# a quote in a qstring is escaped: "name" = 'O''Brien'
+# RUN_PARMS: oracle_query_test003.txt [MAPSERV] QUERY_STRING='map=[MAPFILE]&mode=itemnquery&qlayer=oracle_query&qformat=oracle_query&qstring=("[name]"%20%3D%20"O%27Brien")' > [RESULT_DEMIME]
+#
 # REQUIRES: INPUT=ORACLESPATIAL
 MAP
   NAME "OGC:WMS"
@@ -6,8 +16,15 @@ MAP
   UNITS DD
 
   DEBUG 5
-
+  IMAGETYPE "png"
   CONFIG "MS_ERRORFILE" stderr
+
+  OUTPUTFORMAT
+    NAME "oracle_query"
+    DRIVER "TEMPLATE"
+    MIMETYPE "text/plain"
+    FORMATOPTION "FILE=template/oracle_query.tmpl"
+  END
 
   LEGEND
       STATUS ON
@@ -56,6 +73,20 @@ MAP
           END # end of STYLE
         END # end of CLASS
 
+  END # LAYER
+
+  # used by the mode=itemnquery tests
+  LAYER
+        NAME "oracle_query"
+        TYPE POINT
+        STATUS OFF
+        CONNECTION "SYSTEM/adminpass@XE"
+        CONNECTIONTYPE oraclespatial
+        DATA "GEOM from (select \"pk\", \"name\", GEOM from SYSTEM.QUERY_DATA ) using unique \"pk\" SRID 4326"
+        VALIDATION
+          "qstring" "."
+        END
+        TEMPLATE "void"
   END # LAYER
 
   SYMBOL

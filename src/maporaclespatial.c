@@ -236,6 +236,25 @@ static int osCheck4DGtype(int pIntGtype);
  *                          Local Helper Functions                            *
  ******************************************************************************/
 
+/* Return a newly allocated "quoted" identifier with any " doubled.
+ * Item names may come from the request, so must always be escaped. */
+static char *msOracleSpatialQuoteIdentifier(const char *pszName) {
+  char *pszQuoted = msStrdup("\"");
+  char *pszEscaped = msStrdup(pszName ? pszName : "");
+  pszEscaped = msReplaceSubstring(pszEscaped, "\"", "\"\"");
+  pszQuoted = msStringConcatenate(pszQuoted, pszEscaped);
+  pszQuoted = msStringConcatenate(pszQuoted, "\"");
+  msFree(pszEscaped);
+  return pszQuoted;
+}
+
+/* Return a newly allocated copy of pszValue with ' doubled, for use in a
+ * SQL string literal. */
+static char *msOracleSpatialEscapeLiteral(const char *pszValue) {
+  char *pszEscaped = msStrdup(pszValue ? pszValue : "");
+  return msReplaceSubstring(pszEscaped, "'", "''");
+}
+
 /* if an error occurred call msSetError, sets last_oci_status to MS_FAILURE and
  * return 0; otherwise returns 1 */
 static int TRY(msOracleSpatialHandler *hand, sword status) {
@@ -1204,14 +1223,11 @@ static char *osAggrGetExtent(layerObj *layer, char *query_str,
   query_str2 = msStringConcatenate(query_str2, "(SELECT");
 
   for (i = 0; i < layer->numitems; ++i) {
-    size_t tmpSize = sizeof(char) * (strlen(layer->items[i]) + 1 /* '\0' */ +
-                                     2 /* " ", "," */);
-    char *tmpItem = (char *)msSmallMalloc(tmpSize);
-    snprintf(tmpItem, tmpSize, " %s,", layer->items[i]);
-
-    query_str2 = msStringConcatenate(query_str2, tmpItem);
-
-    msFree(tmpItem);
+    char *quotedItem = msOracleSpatialQuoteIdentifier(layer->items[i]);
+    query_str2 = msStringConcatenate(query_str2, " ");
+    query_str2 = msStringConcatenate(query_str2, quotedItem);
+    query_str2 = msStringConcatenate(query_str2, ",");
+    msFree(quotedItem);
   }
 
   size_t tmpFromSize =
@@ -2273,9 +2289,10 @@ int msOracleSpatialLayerWhichShapes(layerObj *layer, rectObj rect,
 
   /* define SQL query */
   for (i = 0; i < layer->numitems; ++i) {
-    query_str = msStringConcatenate(query_str, "\"");
-    query_str = msStringConcatenate(query_str, layer->items[i]);
-    query_str = msStringConcatenate(query_str, "\", ");
+    char *quotedItem = msOracleSpatialQuoteIdentifier(layer->items[i]);
+    query_str = msStringConcatenate(query_str, quotedItem);
+    query_str = msStringConcatenate(query_str, ", ");
+    msFree(quotedItem);
   }
 
   /*we add the uniqueid if it was not part of the current item list*/
@@ -2943,9 +2960,11 @@ int msOracleSpatialLayerGetShape(layerObj *layer, shapeObj *shape,
     }
     /*Define the query*/
     for (i = 0; i < layer->numitems; ++i) {
-      msStringConcatenate(query_str, " ");
-      msStringConcatenate(query_str, layer->items[i]);
-      msStringConcatenate(query_str, ",");
+      char *quotedItem = msOracleSpatialQuoteIdentifier(layer->items[i]);
+      query_str = msStringConcatenate(query_str, " ");
+      query_str = msStringConcatenate(query_str, quotedItem);
+      query_str = msStringConcatenate(query_str, ",");
+      msFree(quotedItem);
     }
     char tmpBuf[256];
     snprintf(tmpBuf, sizeof(tmpBuf), "%ld", shapeindex);
@@ -4224,22 +4243,24 @@ int msOracleSpatialLayerTranslateFilter(layerObj *layer, expressionObj *filter,
 
   if (filter->type == MS_STRING && filter->string &&
       filteritem) { /* item/value pair */
+    char *quotedItem = msOracleSpatialQuoteIdentifier(filteritem);
     if (filter->flags & MS_EXP_INSENSITIVE) {
       native_string = msStringConcatenate(native_string, "upper(");
-      native_string = msStringConcatenate(native_string, filteritem);
+      native_string = msStringConcatenate(native_string, quotedItem);
       native_string = msStringConcatenate(native_string, ") = upper(");
     } else {
-      native_string = msStringConcatenate(native_string, filteritem);
+      native_string = msStringConcatenate(native_string, quotedItem);
       native_string = msStringConcatenate(native_string, " = ");
     }
+    msFree(quotedItem);
 
-    strtmpl = "'%s'"; /* don't have a type for the righthand literal so assume
-                         it's a string and we quote */
-    snippet = (char *)msSmallMalloc(strlen(strtmpl) + strlen(filter->string));
-    sprintf(snippet, strtmpl, filter->string); // TODO: escape filter->string
-                                               // (msPostGISEscapeSQLParam)
+    /* don't have a type for the righthand literal so assume it's a string and
+     * we quote. The value may come from the request, so it must be escaped. */
+    snippet = msOracleSpatialEscapeLiteral(filter->string);
+    native_string = msStringConcatenate(native_string, "'");
     native_string = msStringConcatenate(native_string, snippet);
-    free(snippet);
+    native_string = msStringConcatenate(native_string, "'");
+    msFree(snippet);
 
     if (filter->flags & MS_EXP_INSENSITIVE)
       native_string = msStringConcatenate(native_string, ")");
@@ -4249,20 +4270,20 @@ int msOracleSpatialLayerTranslateFilter(layerObj *layer, expressionObj *filter,
               native_string);
   } else if (filter->type == MS_REGEX && filter->string &&
              filteritem) { /* item/regex pair */
+    char *quotedItem = msOracleSpatialQuoteIdentifier(filteritem);
     native_string = msStringConcatenate(native_string, "REGEXP_LIKE (");
-    native_string = msStrdup(filteritem);
-    native_string = msStringConcatenate(native_string, ", ");
-    strtmpl = "'%s'";
-    snippet = (char *)msSmallMalloc(strlen(strtmpl) + strlen(filter->string));
-    sprintf(snippet, strtmpl, filter->string); // TODO: escape filter->string
-                                               // (msPostGISEscapeSQLParam)
+    native_string = msStringConcatenate(native_string, quotedItem);
+    native_string = msStringConcatenate(native_string, ", '");
+    msFree(quotedItem);
+    snippet = msOracleSpatialEscapeLiteral(filter->string);
     native_string = msStringConcatenate(native_string, snippet);
+    native_string = msStringConcatenate(native_string, "'");
+    msFree(snippet);
 
     if (filter->flags & MS_EXP_INSENSITIVE) {
-      native_string = msStringConcatenate(native_string, ",i ");
+      native_string = msStringConcatenate(native_string, ", 'i'");
     }
     native_string = msStringConcatenate(native_string, " )");
-    free(snippet);
   } else if (filter->type == MS_EXPRESSION) {
 
     tokenListNodeObjPtr node = NULL;
@@ -4404,12 +4425,11 @@ int msOracleSpatialLayerTranslateFilter(layerObj *layer, expressionObj *filter,
         // msDebug("------> srid node value: %s", node->tokenval.shpval);
         break;
       case MS_TOKEN_BINDING_DOUBLE:
-        native_string =
-            msStringConcatenate(native_string, node->tokenval.bindval.item);
-        break;
       case MS_TOKEN_BINDING_INTEGER:
-        native_string =
-            msStringConcatenate(native_string, node->tokenval.bindval.item);
+      case MS_TOKEN_BINDING_TIME:
+        snippet = msOracleSpatialQuoteIdentifier(node->tokenval.bindval.item);
+        native_string = msStringConcatenate(native_string, snippet);
+        msFree(snippet);
         break;
       case MS_TOKEN_BINDING_STRING:
         if (node->next->token == MS_TOKEN_COMPARISON_RE ||
@@ -4417,18 +4437,9 @@ int msOracleSpatialLayerTranslateFilter(layerObj *layer, expressionObj *filter,
             node->next->token == MS_TOKEN_COMPARISON_IEQ) {
           native_string = msStringConcatenate(native_string, "REGEXP_LIKE( ");
         }
-        strtmpl = "%s";
-        snippet = (char *)msSmallMalloc(strlen(strtmpl) +
-                                        strlen(node->tokenval.strval));
-        sprintf(snippet, strtmpl,
-                node->tokenval
-                    .strval); // TODO: escape strval (msPostGISEscapeSQLParam)
+        snippet = msOracleSpatialQuoteIdentifier(node->tokenval.bindval.item);
         native_string = msStringConcatenate(native_string, snippet);
-        free(snippet);
-        break;
-      case MS_TOKEN_BINDING_TIME:
-        native_string =
-            msStringConcatenate(native_string, node->tokenval.bindval.item);
+        msFree(snippet);
         break;
       case MS_TOKEN_BINDING_SHAPE:
         native_string = msStringConcatenate(native_string, geom_column_name);

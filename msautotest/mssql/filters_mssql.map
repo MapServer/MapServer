@@ -13,11 +13,32 @@
 # SKIP: filters_mssql_test008.png [MAP2IMG] -m [MAPFILE] -l filters_mssql_test008 -o [RESULT]
 # SKIP: filters_mssql_test009.png [MAP2IMG] -m [MAPFILE] -l filters_mssql_test009 -o [RESULT]
 #
+# [cty_name] = 'Aitkin'
+# RUN_PARMS: filters_mssql_query_test001.txt [MAPSERV] QUERY_STRING="map=[MAPFILE]&mode=itemnquery&qlayer=filters_mssql_query&qformat=tmpl&qitem=cty_name&qstring=Aitkin" > [RESULT_DEMIME]
+#
+# [cty_name] = 'x'' OR ''1''=''1'
+# RUN_PARMS: filters_mssql_query_test002.txt [MAPSERV] QUERY_STRING="map=[MAPFILE]&mode=itemnquery&qlayer=filters_mssql_query&qformat=tmpl&qitem=cty_name&qstring=x%27%20OR%20%271%27=%271" > [RESULT_DEMIME]
+#
+# column name containing ]
+# [na]]me] = 'Apple'
+# RUN_PARMS: filters_mssql_query_test003.txt [MAPSERV] QUERY_STRING="map=[MAPFILE]&mode=itemnquery&qlayer=filters_mssql_names&qformat=tmpl&qitem=na%5Dme&qstring=Apple" > [RESULT_DEMIME]
+#
+# ensure single quotes are doubled
+# "[cty_name]" ~ "x' OR 1=1 OR ''='" : [cty_name] LIKE 'x'' OR 1=1 OR ''''='''
+# RUN_PARMS: filters_mssql_query_test004.txt [MAPSERV] QUERY_STRING="map=[MAPFILE]&mode=itemnquery&qlayer=filters_mssql_query&qformat=tmpl&qstring=(%22[cty_name]%22%20~%20%22x%27%20OR%201=1%20OR%20%27%27=%27%22)" > [RESULT_DEMIME]
+
 MAP
   NAME 'filters_mssql'
   EXTENT 125000 4785000 789000 5489000
   UNITS METERS
-  
+
+  OUTPUTFORMAT
+    NAME 'tmpl'
+    DRIVER 'TEMPLATE'
+    MIMETYPE 'text/html'
+    FORMATOPTION "FILE=template/filters_mssql_query.tmpl"
+  END
+
   SIZE 300 300
   IMAGETYPE png8
 
@@ -95,6 +116,15 @@ MAP
     INCLUDE 'include/bdry_counpy2_mssql.map'
   END
 
+  # used by the qitem/qstring tests
+  LAYER
+    NAME 'filters_mssql_query'
+    VALIDATION
+      qstring '.'
+    END
+    INCLUDE 'include/bdry_counpy2_mssql.map'
+  END
+
   LAYER
     NAME 'bdry_counpy2'
     TYPE LINE
@@ -102,4 +132,17 @@ MAP
     STATUS DEFAULT
     CLASS STYLE COLOR 231 231 231 END END
   END
+
+  # column name containing ] (must be escaped as ]] in the SELECT list)
+  LAYER
+    NAME 'filters_mssql_names'
+    VALIDATION
+      qstring '.'
+    END
+    INCLUDE 'include/mssql_connection.map'
+    DATA "geom from special_names USING UNIQUE id USING SRID=26915"
+    TYPE POINT
+    TEMPLATE 'void'
+  END
+
 END

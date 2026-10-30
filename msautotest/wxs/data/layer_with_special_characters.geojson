@@ -1,0 +1,40 @@
+{
+ "type": "FeatureCollection",
+ "name": "layer_with_special_characters",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::32632"
+  }
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 1,
+    "text": "with parenthesis ( )"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     653901.53,
+     4866278.05
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 2,
+    "text": "with backslash \\ with single ' quote"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     653901.53,
+     4866278.05
+    ]
+   }
+  }
+ ]
+}

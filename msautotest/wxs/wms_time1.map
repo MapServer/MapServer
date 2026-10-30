@@ -50,6 +50,9 @@
 #
 # RUN_PARMS: wms_time_no_default_value.xml [MAPSERV] QUERY_STRING="map=[MAPFILE]&SERVICE=WMS&VERSION=1.1.0&REQUEST=GetMap&SRS=EPSG:4326&BBOX=-132,4,-68,68&FORMAT=image/png; mode=24bit&WIDTH=300&HEIGHT=300&STYLES=&LAYERS=pattern4&Time=" > [RESULT]
 #
+# Throw a service exception when there is a backtick in the time value
+#
+# RUN_PARMS: wms_time_backtick.xml [MAPSERV] QUERY_STRING="map=[MAPFILE]&SERVICE=WMS&VERSION=1.1.0&REQUEST=GetMap&SRS=EPSG:4326&BBOX=-132,4,-68,68&FORMAT=image/png; mode=24bit&WIDTH=300&HEIGHT=300&STYLES=&LAYERS=pattern4&Time=2004-01-01%2014:10:00%60" > [RESULT]
 MAP
 
 NAME WMS_TIME_EXTENTS_RESOLUTION_NO_DEFAULT
