@@ -1522,12 +1522,15 @@ static int prepare_database(layerObj *layer, rectObj rect, char **query_string,
   /* adding items to the select list */
   for (t = 0; t < layer->numitems; t++) {
 #if defined(_WIN32) && defined(USE_ICONV)
-    query = msStringConcatenate(query, "convert(nvarchar(max), [");
+    query = msStringConcatenate(query, "convert(nvarchar(max), ");
 #else
-    query = msStringConcatenate(query, "convert(varchar(max), [");
+    query = msStringConcatenate(query, "convert(varchar(max), ");
 #endif
-    query = msStringConcatenate(query, layer->items[t]);
-    query = msStringConcatenate(query, "]) '");
+    /* Item names may come from the request, so must always be escaped. */
+    char *pszEscapedItem = msLayerEscapePropertyName(layer, layer->items[t]);
+    query = msStringConcatenate(query, pszEscapedItem);
+    msFree(pszEscapedItem);
+    query = msStringConcatenate(query, ") '");
     tmp = msIntToString(t);
     query = msStringConcatenate(query, tmp);
     if (paging_query) {
@@ -2604,8 +2607,12 @@ int msMSSQL2008LayerGetShape(layerObj *layer, shapeObj *shape,
     columns_wanted = msStrdup(buffer);
   } else {
     for (t = 0; t < layer->numitems; t++) {
+      /* escape item as may come from the request (e.g. qitem) */
+      char *pszEscapedItem = msLayerEscapePropertyName(layer, layer->items[t]);
       snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer),
-               "convert(varchar(max), %s),", layer->items[t]);
+               "convert(varchar(max), %s),",
+               pszEscapedItem ? pszEscapedItem : "[]");
+      msFree(pszEscapedItem);
     }
 
     if (layerinfo->geometry_format == MSSQLGEOMETRY_NATIVE)
@@ -3166,12 +3173,18 @@ char *msMSSQL2008LayerEscapePropertyName(layerObj *layer,
   if (pszString && strlen(pszString) > 0) {
     size_t nLength = strlen(pszString);
 
-    pszEscapedStr = (char *)msSmallMalloc(1 + nLength + 1 + 1);
+    pszEscapedStr = (char *)msSmallMalloc(1 + 2 * nLength + 1 + 1);
     pszEscapedStr[j++] = '[';
 
-    for (size_t i = 0; i < nLength; i++)
-      pszEscapedStr[j++] = pszString[i];
+    for (size_t i = 0; i < nLength; i++) {
+      /* a ']' inside a bracketed identifier must be doubled, otherwise it
+       * terminates the identifier */
+      if (pszString[i] == ']') {
+        pszEscapedStr[j++] = ']';
+      }
 
+      pszEscapedStr[j++] = pszString[i];
+    }
     pszEscapedStr[j++] = ']';
     pszEscapedStr[j++] = 0;
   }
@@ -3390,6 +3403,7 @@ int process_node(layerObj *layer, expressionObj *filter) {
     int bCaseInsensitive =
         (layerinfo->current_node->token == MS_TOKEN_COMPARISON_IRE);
     int nEscapeLen = 0;
+    int nQuoteLen = 0;
     if (bCaseInsensitive)
       filter->native_string =
           msStringConcatenate(filter->native_string, " LIKE LOWER(");
@@ -3414,10 +3428,13 @@ int process_node(layerObj *layer, expressionObj *filter) {
       c = stresc[i];
       if (c == '%' || c == '_' || c == '[' || c == ']' || c == '^') {
         nEscapeLen++;
+      } else if (c == '\'') {
+        nQuoteLen++;
       }
       stresc++;
     }
-    snippet = (char *)msSmallMalloc(strlen(strtmpl) + nEscapeLen + 3);
+    snippet =
+        (char *)msSmallMalloc(strlen(strtmpl) + nEscapeLen + nQuoteLen + 3);
     snippet[j++] = '\'';
     while (i < strlen(strtmpl)) {
       c = strtmpl[i];
@@ -3437,6 +3454,9 @@ int process_node(layerObj *layer, expressionObj *filter) {
 
       if (c == '%' || c == '_' || c == '[' || c == ']' || c == '^') {
         snippet[j++] = '\\';
+      } else if (c == '\'') {
+        /* The value may come from the request, so ' must be doubled. */
+        snippet[j++] = '\'';
       }
 
       if (c == '.' && c_next == '*') {
@@ -3820,8 +3840,6 @@ int process_node(layerObj *layer, expressionObj *filter) {
 /* Translate filter expression to native msssql filter */
 int msMSSQL2008LayerTranslateFilter(layerObj *layer, expressionObj *filter,
                                     char *filteritem) {
-  char *snippet = NULL;
-  char *strtmpl = NULL;
   char *stresc = NULL;
   msMSSQL2008LayerInfo *layerinfo = (msMSSQL2008LayerInfo *)layer->layerinfo;
 
@@ -3848,12 +3866,13 @@ int msMSSQL2008LayerTranslateFilter(layerObj *layer, expressionObj *filter,
     }
     msFree(stresc);
 
-    strtmpl = "'%s'"; /* don't have a type for the righthand literal so assume
-                         it's a string and we quote */
-    snippet = (char *)msSmallMalloc(strlen(strtmpl) + strlen(filter->string));
-    sprintf(snippet, strtmpl, filter->string); // TODO: escape filter->string
-    filter->native_string = msStringConcatenate(filter->native_string, snippet);
-    free(snippet);
+    /* don't have a type for the righthand literal so assume it's a string and
+     * we quote. The value may come from the request, so it must be escaped. */
+    stresc = msMSSQL2008LayerEscapeSQLParam(layer, filter->string);
+    filter->native_string = msStringConcatenate(filter->native_string, "'");
+    filter->native_string = msStringConcatenate(filter->native_string, stresc);
+    filter->native_string = msStringConcatenate(filter->native_string, "'");
+    msFree(stresc);
 
     if (filter->flags & MS_EXP_INSENSITIVE)
       filter->native_string = msStringConcatenate(filter->native_string, ")");
@@ -3865,19 +3884,18 @@ int msMSSQL2008LayerTranslateFilter(layerObj *layer, expressionObj *filter,
        https://msdn.microsoft.com/en-us/magazine/cc163473.aspx*/
     filter->native_string =
         msStringConcatenate(filter->native_string, "dbo.RegexMatch(");
+    stresc = msMSSQL2008LayerEscapePropertyName(layer, filteritem);
+    filter->native_string = msStringConcatenate(filter->native_string, stresc);
+    msFree(stresc);
+    filter->native_string = msStringConcatenate(filter->native_string, ", '");
     if (filter->flags & MS_EXP_INSENSITIVE) {
       filter->native_string =
-          msStringConcatenate(filter->native_string, "'(?i)");
+          msStringConcatenate(filter->native_string, "(?i)");
     }
-    filter->native_string = msStrdup(filteritem);
-    filter->native_string = msStringConcatenate(filter->native_string, ", ");
-    strtmpl = "'%s'";
-    snippet = (char *)msSmallMalloc(strlen(strtmpl) + strlen(filter->string));
-    sprintf(snippet, strtmpl, filter->string); // TODO: escape filter->string
-    filter->native_string = msStringConcatenate(filter->native_string, snippet);
-
+    stresc = msMSSQL2008LayerEscapeSQLParam(layer, filter->string);
+    filter->native_string = msStringConcatenate(filter->native_string, stresc);
+    msFree(stresc);
     filter->native_string = msStringConcatenate(filter->native_string, "')");
-    free(snippet);
   } else if (filter->type == MS_EXPRESSION) {
 
     if (layer->debug >= 2)

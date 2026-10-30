@@ -449,7 +449,7 @@ int msValidateTimeValue(const char *timestring, const char *timeextent) {
     return MS_FALSE;
 
   /* To avoid SQL injections */
-  if (strchr(timestring, '\''))
+  if (strchr(timestring, '\'') || strchr(timestring, '`'))
     return MS_FALSE;
 
   /* parse the time string. We support descrete times (eg 2004-09-21), */

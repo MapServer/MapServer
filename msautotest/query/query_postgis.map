@@ -42,6 +42,18 @@
 # Test 13: simple mode=itemnquery (regex) with native filter
 # RUN_PARMS: query_postgis_test013.txt [MAPSERV] QUERY_STRING='map=[MAPFILE]&mode=itemnquery&qlayer=bdry_counpy2_native_filter&qstring=/^Ca/&qitem=cty_name' > [RESULT_DEMIME]
 #
+# Test 14: SQL injection in qstring on an OGR PostgreSQL (native SQL) layer
+# "cty_name" ~ E'x'' OR ''1''=''1'
+# RUN_PARMS: query_postgis_test014.txt [MAPSERV] QUERY_STRING='map=[MAPFILE]&mode=itemnquery&qlayer=bdry_counpy2_ogr&qformat=native_sql&qitem=cty_name&qstring=x%27%20OR%20%271%27=%271' > [RESULT_DEMIME]
+#
+# Test 15: simple mode=itemnquery on an OGR PostgreSQL (native SQL) layer, returns 1 record
+# "cty_name" ~ E'Carlton'
+# RUN_PARMS: query_postgis_test015.txt [MAPSERV] QUERY_STRING='map=[MAPFILE]&mode=itemnquery&qlayer=bdry_counpy2_ogr&qformat=native_sql&qitem=cty_name&qstring=Carlton' > [RESULT_DEMIME]
+#
+# Test 16: qitem name containing a double quote
+# RUN_PARMS: query_postgis_test016.txt [MAPSERV] QUERY_STRING='map=[MAPFILE]&mode=itemnquery&qlayer=bdry_counpy2_quoted_item&qstring=Carlton&qitem=cty%22name&qformat=quoted_item' > [RESULT_DEMIME]
+#
+
 MAP
   NAME 'query_postgis'
   EXTENT 125000 4785000 789000 5489000
@@ -56,6 +68,20 @@ MAP
     DRIVER 'TEMPLATE'
     MIMETYPE 'text/html'
     FORMATOPTION "FILE=template/query_postgis.tmpl"
+  END
+
+  OUTPUTFORMAT
+    NAME 'quoted_item'
+    DRIVER 'TEMPLATE'
+    MIMETYPE 'text/html'
+    FORMATOPTION "FILE=template/query_postgis_quoted_item.tmpl"
+  END
+
+  OUTPUTFORMAT
+    NAME 'native_sql'
+    DRIVER 'TEMPLATE'
+    MIMETYPE 'text/html'
+    FORMATOPTION "FILE=template/query_postgis_native_sql.tmpl"
   END
 
   LAYER
@@ -76,10 +102,34 @@ MAP
   END
 
   LAYER
+    NAME 'bdry_counpy2_quoted_item'
+    VALIDATION
+      qstring '.'
+    END
+    INCLUDE 'include/bdry_counpy2_postgis.map'
+    DATA 'the_geom from (select *, cty_name as "cty""name" from bdry_counpy2 order by gid) as foo using unique gid'
+  END
+
+  LAYER
     NAME 'indx_q100kpy4'
     VALIDATION
       qstring '.'
     END
     INCLUDE 'include/indx_q100kpy4_shapefile.map'
   END
+
+  LAYER
+    NAME 'bdry_counpy2_ogr'
+    VALIDATION
+      qstring '.'
+    END
+    CONNECTIONTYPE OGR
+    CONNECTION 'PG:dbname=msautotest user=postgres'
+    DATA 'bdry_counpy2'
+    PROCESSING 'NATIVE_SQL=YES'
+    STATUS OFF
+    TYPE POLYGON
+    TEMPLATE 'void'
+  END
+
 END
