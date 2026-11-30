@@ -14,7 +14,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 
 # general dependencies
-apt-get install -y sudo software-properties-common wget curl git python3 python3-pip
+apt-get install -y sudo software-properties-common wget curl git python3 python3-pip lsb-release ca-certificates
 sudo ln -s /usr/bin/python3 /usr/bin/python
 
 
@@ -24,9 +24,10 @@ sudo ln -s /usr/bin/python3 /usr/bin/python
 sudo apt-get -qq remove "php*-cli" "php*-dev"
 sudo apt-get -qq remove "swig*"
 
-# https://github.com/oerdnj/deb.sury.org/issues/56
-add-apt-repository ppa:ondrej/php -y
-LC_ALL=C.UTF-8 add-apt-repository ppa:ondrej/php -y
+# https://packages.sury.org/php/README.txt
+curl -sSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb
+dpkg -i /tmp/debsuryorg-archive-keyring.deb
+sh -c 'echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list'
 
 sudo apt-get -qq update
 sudo apt-get -qq install php"${PHP_VERSION}"-cli php"${PHP_VERSION}"-dev php"${PHP_VERSION}"-mbstring php"${PHP_VERSION}"-xml php"${PHP_VERSION}"-pcov
