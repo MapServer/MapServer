@@ -3,7 +3,11 @@
 set -e
 
 # handle intermittent archive.ubuntu.com / security.ubuntu.com HTTP timeouts
-sed -i 's|http://archive.ubuntu.com|https://archive.ubuntu.com|g; s|http://security.ubuntu.com|https://security.ubuntu.com|g' /etc/apt/sources.list || true
+for f in /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
+  if [ -f "$f" ]; then
+    sed -i 's|http://archive.ubuntu.com|https://archive.ubuntu.com|g; s|http://security.ubuntu.com|https://security.ubuntu.com|g' "$f" || true
+  fi
+done
 echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4
 
 apt-get update -y
