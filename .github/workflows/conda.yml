@@ -1,6 +1,12 @@
 
 name: Conda-Forge builds
-on: [push, pull_request]
+on:
+  push:
+    branches-ignore:
+      - 'branch-*'
+  pull_request:
+    branches-ignore:
+      - 'branch-*'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
