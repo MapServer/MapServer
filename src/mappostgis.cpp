@@ -3448,7 +3448,13 @@ static int postgresTimeStampForTimeString(const char *timestring, char *dest,
     }
     break;
   case TIME_RESOLUTION_MINUTE:
-    if (timestring[nlength - 1] != ':') {
+    if (timestring[nlength - 1] == 'Z') {
+      if (bNoDate)
+        snprintf(dest, destsize, "time '%.*s:00Z'", nlength - 1, timestring);
+      else
+        snprintf(dest, destsize, "timestamp '%.*s:00Z'", nlength - 1,
+                 timestring);
+    } else if (timestring[nlength - 1] != ':') {
       if (bNoDate)
         snprintf(dest, destsize, "time '%s:00'", timestring);
       else

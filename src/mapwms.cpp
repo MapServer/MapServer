@@ -207,8 +207,15 @@ static bool msWMSSetTimePattern(const char *timepatternstring,
             if (!pattern.empty()) {
               if (msTimeMatchPattern(range.c_str(), pattern.c_str()) ==
                   MS_TRUE) {
-                if (!checkonly)
-                  msSetLimitedPatternsToUse(pattern.c_str());
+                if (!checkonly) {
+                  /* Feature timestamps can omit Z even when requests require
+                   * it. */
+                  if (strcasecmp(pattern.c_str(), "YYYY-MM-DDTHH:MMZ") == 0)
+                    msSetLimitedPatternsToUse(
+                        "YYYY-MM-DDTHH:MMZ,YYYY-MM-DDTHH:MM");
+                  else
+                    msSetLimitedPatternsToUse(pattern.c_str());
+                }
                 match = true;
                 break;
               }

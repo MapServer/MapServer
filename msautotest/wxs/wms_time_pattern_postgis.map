@@ -95,6 +95,10 @@
 #
 # RUN_PARMS: wms_time_pattern5d_postgis.png [MAPSERV] QUERY_STRING="map=[MAPFILE]&SERVICE=WMS&VERSION=1.1.0&REQUEST=GetMap&SRS=EPSG:4326&BBOX=-132,4,-68,68&FORMAT=image/png; mode=24bit&WIDTH=300&HEIGHT=300&STYLES=&LAYERS=pattern5&Time=2004-01-01T14:10/2004-01-01T15:10,2004-01-01T16:10/2004-01-01T17:10" > [RESULT_DEMIME]
 #
+#Pattern5z : "%Y-%m-%dT%H:%MZ"
+#
+# RUN_PARMS: wms_time_pattern5z_postgis.png [MAPSERV] QUERY_STRING="map=[MAPFILE]&SERVICE=WMS&VERSION=1.1.0&REQUEST=GetMap&SRS=EPSG:4326&BBOX=-132,4,-68,68&FORMAT=image/png; mode=24bit&WIDTH=300&HEIGHT=300&STYLES=&LAYERS=pattern5z&Time=2004-01-01T14:10Z" > [RESULT_DEMIME]
+#
 #Pattern6 : "%Y-%m-%d %H:%M"
 #
 # Draw a layer by using single time value
@@ -432,6 +436,34 @@ LAYER
 
 END
 
+
+LAYER
+  NAME pattern5z
+  METADATA
+    "DESCRIPTION" "pattern5z"
+    "wms_title" "pattern5z"
+    "wms_timeitem"  "time"
+    "wms_timeextent"  "2004/2010"
+    "wms_timedefault"  "2004-01-01 14:10:00"
+    "wms_timeformat"  "YYYY-MM-DDTHH:MMZ"
+  END
+
+  PROJECTION
+    "init=epsg:4326"
+  END
+  TYPE POINT
+  STATUS ON
+  INCLUDE "postgis.include"
+  DATA "the_geom from (select * from pattern5 order by gid) as foo using unique gid using srid=4326"
+  CLASS
+    STYLE
+      SYMBOL 2
+      SIZE 8
+      COLOR 255 0 0
+    END
+  END
+
+END
 
 
 LAYER
