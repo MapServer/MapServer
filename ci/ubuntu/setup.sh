@@ -45,7 +45,9 @@ else
 fi
 
 cd swig-git-master
-wget -nc https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.48/pcre2-10.48.tar.gz
+curl -fL --retry 5 --retry-all-errors --retry-delay 2 \
+  -o pcre2-10.49.tar.gz \
+  https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.gz
 ./Tools/pcre-build.sh
 ./autogen.sh
 ./configure --prefix=/usr
