@@ -31,7 +31,7 @@ jobs:
           server: "irc.libera.chat"
           port: 6697
           tls: true
-          notice: true
+          #notice: true
           nickname: mapserver-github-notifier
           message: |
             ${{ github.actor }} pushed ${{ github.event.ref }} ${{ github.event.compare }}
@@ -44,7 +44,7 @@ jobs:
           server: "irc.libera.chat"
           port: 6697
           tls: true
-          notice: true
+          #notice: true
           nickname: mapserver-github-notifier
           message: |
             ${{ github.actor }} opened PR ${{ github.event.pull_request.html_url }}
@@ -57,7 +57,7 @@ jobs:
           server: "irc.libera.chat"
           port: 6697
           tls: true
-          notice: true
+          #notice: true
           nickname: mapserver-github-notifier
           message: |
             ${{ github.actor }} tagged ${{ github.repository }} ${{ github.event.ref }}
