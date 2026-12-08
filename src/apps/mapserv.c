@@ -383,6 +383,10 @@ int main(int argc, char *argv[]) {
     msResetErrorList();
     continue;
   } /* end fastcgi loop */
+
+  /* FCGI_Accept may have freed the last request's environment while leaving
+   * environ pointing to it. Clear it before cleanup calls into libraries. */
+  FCGI_Finish();
 #endif
 
   /* normal case, processing is complete */
