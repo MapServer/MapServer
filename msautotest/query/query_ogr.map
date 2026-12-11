@@ -39,6 +39,14 @@
 # Test 12: simple mode=indexquery, one layer, index query 
 # RUN_PARMS: query_ogr_test012.txt [MAPSERV] QUERY_STRING='map=[MAPFILE]&mode=indexquery&mapext=420000+5120000+582000+5200000&qlayer=bdry_counpy2&shapeindex=5' > [RESULT_DEMIME]
 #
+# Test 13: SQL injection in qstring on a native SQL (GPKG) layer
+# "cty_name" LIKE 'x'' OR ''1''=''1'
+# RUN_PARMS: query_ogr_test013.txt [MAPSERV] QUERY_STRING='map=[MAPFILE]&mode=itemnquery&qlayer=bdry_counpy2_gpkg&qformat=native_sql&qitem=cty_name&qstring=x%27%20OR%20%271%27=%271' > [RESULT_DEMIME]
+#
+# Test 14: simple mode=itemnquery on a native SQL (GPKG) layer, returns 1 record
+# "cty_name" LIKE 'Carlton'
+# RUN_PARMS: query_ogr_test014.txt [MAPSERV] QUERY_STRING='map=[MAPFILE]&mode=itemnquery&qlayer=bdry_counpy2_gpkg&qformat=native_sql&qitem=cty_name&qstring=Carlton' > [RESULT_DEMIME]
+#
 
 MAP
   NAME 'query'
@@ -56,6 +64,13 @@ MAP
     FORMATOPTION "FILE=template/query.tmpl"
   END
 
+  OUTPUTFORMAT
+    NAME 'native_sql'
+    DRIVER 'TEMPLATE'
+    MIMETYPE 'text/html'
+    FORMATOPTION "FILE=template/query_ogr_native_sql.tmpl"
+  END
+
   LAYER
     NAME 'bdry_counpy2'
     VALIDATION
@@ -71,4 +86,13 @@ MAP
     END
     INCLUDE 'include/indx_q100kpy4_ogr.map'
   END
+
+  LAYER
+    NAME 'bdry_counpy2_gpkg'
+    VALIDATION
+      qstring '.'
+    END
+    INCLUDE 'include/bdry_counpy2_gpkg.map'
+  END
+
 END

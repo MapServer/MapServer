@@ -1742,12 +1742,14 @@ static std::string msPostGISBuildSQLItems(layerObj *layer) {
   ** Build SQL to pull all the items.
   */
   for (int t = 0; t < layer->numitems; t++) {
-    strItems += "\"";
-    strItems += layer->items[t];
+    /* Item names may come from the request, so must always be escaped. */
+    char *pszEscapedItem = msLayerEscapePropertyName(layer, layer->items[t]);
+    strItems += pszEscapedItem ? pszEscapedItem : "\"\"";
+    msFree(pszEscapedItem);
 #if TRANSFER_ENCODING == 256
-    strItems += "\"::text,";
+    strItems += "::text,";
 #else
-    strItems += "\",";
+    strItems += ",";
 #endif
   }
   strItems += strGeom;

@@ -3532,7 +3532,11 @@ msOGRTranslatePartialInternal(layerObj *layer, const msExprNode *expr,
       } else if (expr->m_aoChildren[1]->m_osVal[i] == '\\' && i + 1 < nSize) {
         bHasUsedEscape = true;
         osRE += 'X';
-        osRE += expr->m_aoChildren[1]->m_osVal[i + 1];
+        // a single quote must be doubled inside the SQL string literal
+        if (expr->m_aoChildren[1]->m_osVal[i + 1] == '\'')
+          osRE += "''";
+        else
+          osRE += expr->m_aoChildren[1]->m_osVal[i + 1];
         i++;
       } else if (expr->m_aoChildren[1]->m_osVal[i] == 'X' ||
                  expr->m_aoChildren[1]->m_osVal[i] == '%' ||
@@ -3540,6 +3544,9 @@ msOGRTranslatePartialInternal(layerObj *layer, const msExprNode *expr,
         bHasUsedEscape = true;
         osRE += 'X';
         osRE += expr->m_aoChildren[1]->m_osVal[i];
+      } else if (expr->m_aoChildren[1]->m_osVal[i] == '\'') {
+        // a single quote must be doubled inside the SQL string literal
+        osRE += "''";
       } else {
         osRE += expr->m_aoChildren[1]->m_osVal[i];
       }
@@ -3684,17 +3691,36 @@ static int msOGRTranslateMsExpressionToOGRSQL(layerObj *layer,
   // node may be NULL if layer->filter.string != NULL and filteritem != NULL
   // this is simple filter but string is regex
   if (node == NULL && filteritem != NULL && layer->filter.string != NULL) {
-    sql = msStringConcatenate(sql, "\"");
-    sql = msStringConcatenate(sql, filteritem);
-    sql = msStringConcatenate(sql, "\"");
-    if (EQUAL(info->dialect, "PostgreSQL")) {
-      sql = msStringConcatenate(sql, " ~ ");
-    } else {
-      sql = msStringConcatenate(sql, " LIKE ");
+    // both filteritem and filter.string may come straight from the request
+    // so escape them before being embedded in native SQL
+    char *pszEscapedItem = msLayerEscapePropertyName(layer, filteritem);
+    if (pszEscapedItem == NULL) {
+      return MS_SUCCESS; // empty item name: no native filter
     }
-    sql = msStringConcatenate(sql, "'");
-    sql = msStringConcatenate(sql, layer->filter.string);
-    sql = msStringConcatenate(sql, "'");
+    sql = msStringConcatenate(sql, "\"");
+    sql = msStringConcatenate(sql, pszEscapedItem);
+    sql = msStringConcatenate(sql, "\"");
+    msFree(pszEscapedItem);
+
+    if (EQUAL(info->dialect, "PostgreSQL")) {
+      // use an escape string literal (E'...') so both backslashes and
+      // single quotes are doubled
+      std::string osLiteral;
+      for (const char *p = layer->filter.string; *p; ++p) {
+        if (*p == '\\' || *p == '\'')
+          osLiteral += *p;
+        osLiteral += *p;
+      }
+      sql = msStringConcatenate(sql, " ~ E'");
+      sql = msStringConcatenate(sql, osLiteral.c_str());
+      sql = msStringConcatenate(sql, "'");
+    } else {
+      char *pszEscapedValue = msOGREscapeSQLParam(layer, layer->filter.string);
+      sql = msStringConcatenate(sql, " LIKE '");
+      sql = msStringConcatenate(sql, pszEscapedValue);
+      sql = msStringConcatenate(sql, "'");
+      msFree(pszEscapedValue);
+    }
   }
 
   while (node != NULL) {
