@@ -22,7 +22,7 @@ MAP
       NAME "join"
       CONNECTIONTYPE POSTGRESQL
       CONNECTION "dbname=msautotest user=postgres"
-      TABLE "province"
+      TABLE "public.province"
       FROM "gid"
       TO "gid"
       TYPE ONE-TO-ONE

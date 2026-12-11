@@ -351,16 +351,12 @@ int msPOSTGRESQLJoinNext(joinObj *join) {
       free(columns);
       return MS_FAILURE;
     }
-    char *pszEscapedTable = msDefaultEscapePropertyName(join->table);
-    char *pszEscapedTo = msDefaultEscapePropertyName(join->to);
     const size_t nSize = strlen("SELECT  FROM  WHERE  = ''") + strlen(columns) +
-                         strlen(pszEscapedTable) + strlen(pszEscapedTo) +
+                         strlen(join->table) + strlen(join->to) +
                          strlen(pszEscapedFrom) + 1;
     sql = (char *)msSmallMalloc(nSize);
     snprintf(sql, nSize, "SELECT %s FROM %s WHERE %s = '%s'", columns,
-             pszEscapedTable, pszEscapedTo, pszEscapedFrom);
-    msFree(pszEscapedTable);
-    msFree(pszEscapedTo);
+             join->table, join->to, pszEscapedFrom);
     msFree(pszEscapedFrom);
     if (joininfo->layer_debug) {
       msDebug("msPOSTGRESQLJoinNext(): executing %s.\n", sql);
