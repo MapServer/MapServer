@@ -13,6 +13,23 @@ https://mapserver.org/development/changelog/
 
 The online Migration Guide can be found at https://mapserver.org/MIGRATION_GUIDE.html
 
+8.6.7 release (2026-12-11)
+--------------------------
+
+- security: double ' in MSSQL LIKE patterns (PropertyIsLike and regex comparisons) (GHSA-5w5w-2385-fggq)
+
+- security: reject backticks in TIME values (GHSA-qw8v-q578-hwx5)
+
+- security: double ' in partial OGR SQL translation of PropertyIsLike (GHSA-7j2h-58cc-4c74)
+
+- security: escape qitem/qstring in native filters (OGR, MSSQL, Oracle) (GHSA-4jrx-3wx7-6pm4)
+
+- security: escape item names in the PostGIS SELECT list (GHSA-rmjj-g3j8-p473)
+
+- security: double ] in MSSQL item names, including the SELECT list (GHSA-r94g-g65w-vjxr)
+
+see detailed changelog for other fixes
+
 8.6.6 release (2026-09-06)
 --------------------------
 
