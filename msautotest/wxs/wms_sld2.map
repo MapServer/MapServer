@@ -26,6 +26,7 @@ WEB
  IMAGEURL "/ms_tmp/"
 
   METADATA
+    "wms_remote_sld_enabled" "true"
     "wms_title"		   "Test simple wms"
     "wms_onlineresource"   "http://localhost/path/to/wms_simple?"
     "wms_srs"		   "EPSG:3978 EPSG:42101 EPSG:4269 EPSG:4326"

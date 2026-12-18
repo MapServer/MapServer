@@ -182,6 +182,27 @@ static int msWMSException(mapObj *map, int nVersion, const char *exception_code,
                       */
 }
 
+/*
+** msWMSRemoteSLDAllowed()
+**
+** Return true if SLD documents can be fetched from remote URLs sent in the
+** request SLD= parameter. Off by default as MapServer makes an HTTP request
+** to an address chosen by the client.
+** Sets an error (to be returned as an exception) if not allowed.
+*/
+static bool msWMSRemoteSLDAllowed(mapObj *map, const char *pszFunction) {
+  const char *value = msOWSLookupMetadata(&(map->web.metadata), "MO",
+                                          "remote_sld_enabled");
+  if (value != nullptr && strcasecmp(value, "true") == 0)
+    return true;
+
+  msSetErrorWithStatus(MS_WMSERR, MS_HTTP_400_BAD_REQUEST,
+                       "The SLD parameter is not enabled on this server. Use "
+                       "SLD_BODY instead, or set wms_remote_sld_enabled.",
+                       pszFunction);
+  return false;
+}
+
 static bool msWMSSetTimePattern(const char *timepatternstring,
                                 const char *timestring, bool checkonly) {
   if (timepatternstring && timestring) {
@@ -1899,6 +1920,8 @@ this request. Check wms/ows_enable_request settings.",
     /*apply sld if defined. This is done here so that bbox and srs are already
      * applied*/
     if (sld_url) {
+      if (!msWMSRemoteSLDAllowed(map, "msWMSLoadGetMapParams()"))
+        return msWMSException(map, nVersion, NULL, wms_exception_format);
       if ((status = msSLDApplySLDURL(map, sld_url, -1, NULL, &pszLayerNames)) !=
           MS_SUCCESS)
         return msWMSException(map, nVersion, NULL, wms_exception_format);
@@ -5248,9 +5271,11 @@ static int msWMSLegendGraphic(mapObj *map, int nVersion, char **names,
       /*      xml string.                                                     */
       /* -------------------------------------------------------------------- */
       else if (strcasecmp(names[i], "SLD") == 0 && values[i] &&
-               strlen(values[i]) > 0 && strcasecmp(sldenabled, "true") == 0)
+               strlen(values[i]) > 0 && strcasecmp(sldenabled, "true") == 0) {
+        if (!msWMSRemoteSLDAllowed(map, "msWMSLegendGraphic()"))
+          return msWMSException(map, nVersion, NULL, wms_exception_format);
         msSLDApplySLDURL(map, values[i], -1, NULL, NULL);
-      else if (strcasecmp(names[i], "SLD_BODY") == 0 && values[i] &&
+      } else if (strcasecmp(names[i], "SLD_BODY") == 0 && values[i] &&
                strlen(values[i]) > 0 && strcasecmp(sldenabled, "true") == 0)
         msSLDApplySLD(map, values[i], -1, NULL, NULL);
       else if (strcasecmp(names[i], "RULE") == 0)
@@ -5590,6 +5615,8 @@ static int msWMSGetStyles(mapObj *map, int nVersion, const char *const *names,
 
     else if (strcasecmp(names[i], "SLD") == 0 && values[i] &&
              strlen(values[i]) > 0 && strcasecmp(sldenabled, "true") == 0) {
+      if (!msWMSRemoteSLDAllowed(map, "msWMSGetStyles()"))
+        return msWMSException(map, nVersion, NULL, wms_exception_format);
       msSLDApplySLDURL(map, values[i], -1, NULL, NULL);
     }
 
