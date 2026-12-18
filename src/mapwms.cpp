@@ -191,8 +191,8 @@ static int msWMSException(mapObj *map, int nVersion, const char *exception_code,
 ** Sets an error (to be returned as an exception) if not allowed.
 */
 static bool msWMSRemoteSLDAllowed(mapObj *map, const char *pszFunction) {
-  const char *value = msOWSLookupMetadata(&(map->web.metadata), "MO",
-                                          "remote_sld_enabled");
+  const char *value =
+      msOWSLookupMetadata(&(map->web.metadata), "MO", "remote_sld_enabled");
   if (value != nullptr && strcasecmp(value, "true") == 0)
     return true;
 
@@ -5276,7 +5276,7 @@ static int msWMSLegendGraphic(mapObj *map, int nVersion, char **names,
           return msWMSException(map, nVersion, NULL, wms_exception_format);
         msSLDApplySLDURL(map, values[i], -1, NULL, NULL);
       } else if (strcasecmp(names[i], "SLD_BODY") == 0 && values[i] &&
-               strlen(values[i]) > 0 && strcasecmp(sldenabled, "true") == 0)
+                 strlen(values[i]) > 0 && strcasecmp(sldenabled, "true") == 0)
         msSLDApplySLD(map, values[i], -1, NULL, NULL);
       else if (strcasecmp(names[i], "RULE") == 0)
         psRule = values[i];
