@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding="UTF-8" standalone="no" ?>
+<!DOCTYPE ServiceExceptionReport SYSTEM "http://ogc.dmsolutions.ca/wms/1.1.0/exception_1_1_0.dtd">
+<ServiceExceptionReport version="1.1.0">
+<ServiceException>
+msWMSLegendGraphic(): WMS server error. The SLD parameter is not enabled on this server. Use SLD_BODY instead, or set wms_remote_sld_enabled.
+</ServiceException>
+</ServiceExceptionReport>

@@ -39,6 +39,7 @@ WEB
     "ows_schemas_location" "http://ogc.dmsolutions.ca"
     "ows_enable_request" "*" 
     "ows_sld_enabled" "true"
+    "wms_remote_sld_enabled" "true"
   END
   VALIDATION
     "sld_external_graphic" "^.*/sld/data/.*"
