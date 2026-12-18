@@ -116,9 +116,10 @@ char *msLibXml2GetXPathTree(xmlDocPtr doc, xmlXPathObjectPtr xpath) {
 
   if (xpath) {
     if (xmlNodeDump(xbuf, doc, xpath->nodesetval->nodeTab[0], 0, 0) == -1) {
+      xmlBufferFree(xbuf);
       return NULL;
     }
-    result = msStrdup((char *)xbuf->content);
+    result = msStrdup((const char *)xmlBufferContent(xbuf));
   }
   xmlBufferFree(xbuf);
   return result;
