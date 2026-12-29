@@ -6820,6 +6820,10 @@ static int loadMapInternal(mapObj *map) {
       map->imagetype = getToken();
       break;
     case (LATLON):
+      /* replace the default projection set by initMap() */
+      msFreeProjectionExceptContext(&map->latlon);
+      map->latlon.args =
+          (char **)msSmallMalloc(MS_MAXPROJARGS * sizeof(char *));
       if (loadProjection(&map->latlon, map) == -1)
         return MS_FAILURE;
       break;
