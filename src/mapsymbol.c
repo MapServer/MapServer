@@ -197,6 +197,8 @@ int loadSymbol(symbolObj *s, char *symbolpath) {
       if (s->type == MS_SYMBOL_VECTOR) {
         double minx = s->points[0].x;
         double miny = s->points[0].y;
+        double maxx = minx;
+        double maxy = miny;
         /* should only negative points be shifted? (#4116)*/
         int shiftpositive =
             ((s->anchorpoint_x != 0.5) || (s->anchorpoint_y != 0.5));
@@ -207,6 +209,10 @@ int loadSymbol(symbolObj *s, char *symbolpath) {
               minx = s->points[i].x;
             if (s->points[i].y < miny)
               miny = s->points[i].y;
+            if (s->points[i].x > maxx)
+              maxx = s->points[i].x;
+            if (s->points[i].y > maxy)
+              maxy = s->points[i].y;
           }
         }
         if (minx < 0 || miny < 0 ||
@@ -217,8 +223,8 @@ int loadSymbol(symbolObj *s, char *symbolpath) {
               s->points[i].y -= miny;
             }
           }
-          s->sizex -= minx;
-          s->sizey -= miny;
+          s->sizex = maxx - minx;
+          s->sizey = maxy - miny;
         }
       }
 
