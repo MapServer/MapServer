@@ -1,0 +1,32 @@
+#
+# Test reading a shapefile whose .dbf has fewer records than its header says
+#
+# data/dbf-truncated.dbf declares one record but contains none, so the
+# attributes of the only shape cannot be read. Drawing the layer must fail
+# instead of evaluating the class expression without attribute values.
+#
+# REQUIRES: INPUT=SHAPEFILE
+#
+# RUN_PARMS: dbf-truncated.txt [MAPSERV] QUERY_STRING="map=[MAPFILE]&mode=map" > [RESULT]
+#
+MAP
+  NAME "dbf-truncated"
+  SIZE 20 20
+  EXTENT 0 0 100 100
+  IMAGECOLOR 255 255 255
+  IMAGETYPE png
+
+  LAYER
+    NAME "truncated"
+    TYPE POINT
+    STATUS DEFAULT
+    DATA "data/dbf-truncated"
+    CLASS
+      EXPRESSION ([FID] = 1)
+      STYLE
+        COLOR 255 0 0
+        SIZE 10
+      END
+    END
+  END
+END

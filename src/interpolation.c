@@ -90,6 +90,11 @@ int msInterpolationDataset(mapObj *map, imageObj *image,
 
   if (interpolation_layer->connectiontype == MS_KERNELDENSITY) {
     msKernelDensityProcessing(interpolation_layer, &interpParams);
+    if (interpParams.radius < 0) {
+      msSetError(MS_MISCERR, "KERNELDENSITY_RADIUS must not be negative",
+                 "msInterpolationDataset()");
+      return MS_FAILURE;
+    }
   } else if (interpolation_layer->connectiontype == MS_IDW) {
     msIdwProcessing(interpolation_layer, &interpParams);
   } else if (interpolation_layer->connectiontype == MS_KRIGING) {

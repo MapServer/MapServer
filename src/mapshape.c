@@ -784,7 +784,7 @@ int msSHPWriteShape(SHPHandle psSHP, shapeObj *shape) {
       (uchar *)msSmallMalloc(nPoints * 4 * sizeof(double) + nParts * 8 + 128);
   nShapeType = psSHP->nShapeType;
 
-  if (shape->type == MS_SHAPE_NULL) {
+  if (shape->type == MS_SHAPE_NULL || nPoints == 0) {
     nShapeType = 0;
     nRecordSize = 12;
   }
@@ -1041,7 +1041,9 @@ int msSHPWriteShape(SHPHandle psSHP, shapeObj *shape) {
     /* -------------------------------------------------------------------- */
     /*  Expand file wide bounds based on this shape.        */
     /* -------------------------------------------------------------------- */
-    if (psSHP->nRecords == 1) {
+    if (nPoints == 0) {
+      /* nothing to add to the bounds */
+    } else if (psSHP->nRecords == 1) {
       psSHP->adBoundsMin[0] = psSHP->adBoundsMax[0] = shape->line[0].point[0].x;
       psSHP->adBoundsMin[1] = psSHP->adBoundsMax[1] = shape->line[0].point[0].y;
       psSHP->adBoundsMin[2] = psSHP->adBoundsMax[2] = shape->line[0].point[0].z;
@@ -2591,11 +2593,13 @@ static int msTiledSHPNextShape(layerObj *layer, shapeObj *shape) {
     }
 
     shape->tileindex = tSHP->tileshpfile->lastshape;
-    shape->numvalues = layer->numitems;
-    shape->values = msDBFGetValueList(tSHP->shpfile->hDBF, i, layer->iteminfo,
-                                      layer->numitems);
-    if (!shape->values)
-      shape->numvalues = 0;
+    if (layer->numitems > 0 && layer->iteminfo) {
+      shape->numvalues = layer->numitems;
+      shape->values = msDBFGetValueList(tSHP->shpfile->hDBF, i, layer->iteminfo,
+                                        layer->numitems);
+      if (!shape->values)
+        return (MS_FAILURE);
+    }
 
     filter_passed = MS_TRUE; /* By default accept ANY shape */
     if (layer->numitems > 0 && layer->iteminfo) {
@@ -3039,11 +3043,13 @@ int msSHPLayerNextShape(layerObj *layer, shapeObj *shape) {
     msFreeShape(shape);
     return msSHPLayerNextShape(layer, shape); /* skip NULL shapes */
   }
-  shape->numvalues = layer->numitems;
-  shape->values =
-      msDBFGetValueList(shpfile->hDBF, i, layer->iteminfo, layer->numitems);
-  if (!shape->values)
-    shape->numvalues = 0;
+  if (layer->numitems > 0 && layer->iteminfo) {
+    shape->numvalues = layer->numitems;
+    shape->values =
+        msDBFGetValueList(shpfile->hDBF, i, layer->iteminfo, layer->numitems);
+    if (!shape->values)
+      return MS_FAILURE;
+  }
 
   return MS_SUCCESS;
 }

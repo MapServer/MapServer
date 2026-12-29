@@ -1,0 +1,35 @@
+#
+# Test that a negative KERNELDENSITY_RADIUS is rejected
+#
+# RUN_PARMS: heat-negative-radius.txt [MAPSERV] QUERY_STRING="map=[MAPFILE]&mode=map" > [RESULT]
+#
+MAP
+  NAME "heat-negative-radius"
+  SIZE 20 20
+  EXTENT 0 0 100 100
+  IMAGETYPE png
+
+  LAYER
+    NAME "heatmap"
+    TYPE RASTER
+    CONNECTIONTYPE KERNELDENSITY
+    CONNECTION "points"
+    STATUS DEFAULT
+    PROCESSING "KERNELDENSITY_RADIUS=-5"
+    CLASS
+      STYLE
+        COLORRANGE 0 0 0 255 255 255
+        DATARANGE 0 255
+      END
+    END
+  END
+
+  LAYER
+    NAME "points"
+    TYPE POINT
+    STATUS OFF
+    FEATURE
+      POINTS 50 50 END
+    END
+  END
+END

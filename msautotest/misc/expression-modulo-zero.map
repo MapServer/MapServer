@@ -1,0 +1,27 @@
+#
+# Test that a modulo by zero in an expression is reported as an error
+# instead of crashing. The class does not match, so nothing is drawn.
+#
+MAP
+  NAME "expression-modulo-zero"
+  SIZE 20 20
+  EXTENT 0 0 100 100
+  IMAGECOLOR 255 255 255
+  IMAGETYPE png
+
+  LAYER
+    NAME "points"
+    TYPE POINT
+    STATUS DEFAULT
+    FEATURE
+      POINTS 50 50 END
+    END
+    CLASS
+      EXPRESSION (5 % 0 = 1)
+      STYLE
+        COLOR 255 0 0
+        SIZE 10
+      END
+    END
+  END
+END
