@@ -577,11 +577,11 @@ static const yytype_int16 yyrline[] =
      288,   296,   304,   312,   320,   326,   332,   338,   344,   350,
      356,   377,   397,   403,   411,   417,   434,   451,   468,   485,
      502,   519,   536,   553,   570,   587,   604,   621,   638,   655,
-     672,   689,   705,   723,   724,   725,   726,   727,   728,   729,
-     736,   737,   738,   739,   750,   751,   754,   755,   756,   770,
-     784,   798,   812,   826,   840,   854,   868,   882,   896,   910,
-     924,   939,   961,   962,   963,   969,   978,   982,   986,   990,
-     994,  1000,  1001
+     672,   689,   705,   723,   724,   725,   726,   727,   728,   735,
+     742,   743,   744,   745,   756,   757,   760,   761,   762,   776,
+     790,   804,   818,   832,   846,   860,   874,   888,   902,   916,
+     930,   945,   967,   968,   969,   975,   984,   988,   992,   996,
+    1000,  1006,  1007
 };
 #endif
 
@@ -2341,12 +2341,18 @@ yyreduce:
 
   case 68: /* math_exp: math_exp '%' math_exp  */
 #line 728 "src/mapparser.y"
-                          { (yyval.dblval) = (int)(yyvsp[-2].dblval) % (int)(yyvsp[0].dblval); }
-#line 2346 "src/mapparser.c"
+                          {
+    if((int)(yyvsp[0].dblval) == 0) {
+      yyerror(p, "Division by zero.");
+      return(-1);
+    } else
+      (yyval.dblval) = (int)(yyvsp[-2].dblval) % (int)(yyvsp[0].dblval);
+  }
+#line 2352 "src/mapparser.c"
     break;
 
   case 69: /* math_exp: math_exp '/' math_exp  */
-#line 729 "src/mapparser.y"
+#line 735 "src/mapparser.y"
                           {
     if((yyvsp[0].dblval) == 0.0) {
       yyerror(p, "Division by zero.");
@@ -2354,29 +2360,29 @@ yyreduce:
     } else
       (yyval.dblval) = (yyvsp[-2].dblval) / (yyvsp[0].dblval); 
   }
-#line 2358 "src/mapparser.c"
-    break;
-
-  case 70: /* math_exp: '-' math_exp  */
-#line 736 "src/mapparser.y"
-                           { (yyval.dblval) = (yyvsp[0].dblval); }
 #line 2364 "src/mapparser.c"
     break;
 
-  case 71: /* math_exp: math_exp '^' math_exp  */
-#line 737 "src/mapparser.y"
-                          { (yyval.dblval) = pow((yyvsp[-2].dblval), (yyvsp[0].dblval)); }
+  case 70: /* math_exp: '-' math_exp  */
+#line 742 "src/mapparser.y"
+                           { (yyval.dblval) = (yyvsp[0].dblval); }
 #line 2370 "src/mapparser.c"
     break;
 
-  case 72: /* math_exp: LENGTH '(' string_exp ')'  */
-#line 738 "src/mapparser.y"
-                              { (yyval.dblval) = strlen((yyvsp[-1].strval)); }
+  case 71: /* math_exp: math_exp '^' math_exp  */
+#line 743 "src/mapparser.y"
+                          { (yyval.dblval) = pow((yyvsp[-2].dblval), (yyvsp[0].dblval)); }
 #line 2376 "src/mapparser.c"
     break;
 
+  case 72: /* math_exp: LENGTH '(' string_exp ')'  */
+#line 744 "src/mapparser.y"
+                              { (yyval.dblval) = strlen((yyvsp[-1].strval)); }
+#line 2382 "src/mapparser.c"
+    break;
+
   case 73: /* math_exp: AREA '(' shape_exp ')'  */
-#line 739 "src/mapparser.y"
+#line 745 "src/mapparser.y"
                            {
     if((yyvsp[-1].shpval)->type != MS_SHAPE_POLYGON) {
       yyerror(p, "Area can only be computed for polygon shapes.");
@@ -2388,29 +2394,29 @@ yyreduce:
       free((yyvsp[-1].shpval));
     }
   }
-#line 2392 "src/mapparser.c"
-    break;
-
-  case 74: /* math_exp: ROUND '(' math_exp ',' math_exp ')'  */
-#line 750 "src/mapparser.y"
-                                        { (yyval.dblval) = (MS_NINT((yyvsp[-3].dblval)/(yyvsp[-1].dblval)))*(yyvsp[-1].dblval); }
 #line 2398 "src/mapparser.c"
     break;
 
-  case 75: /* math_exp: ROUND '(' math_exp ')'  */
-#line 751 "src/mapparser.y"
-                           { (yyval.dblval) = (MS_NINT((yyvsp[-1].dblval))); }
+  case 74: /* math_exp: ROUND '(' math_exp ',' math_exp ')'  */
+#line 756 "src/mapparser.y"
+                                        { (yyval.dblval) = (MS_NINT((yyvsp[-3].dblval)/(yyvsp[-1].dblval)))*(yyvsp[-1].dblval); }
 #line 2404 "src/mapparser.c"
     break;
 
-  case 77: /* shape_exp: '(' shape_exp ')'  */
-#line 755 "src/mapparser.y"
-                      { (yyval.shpval) = (yyvsp[-1].shpval); }
+  case 75: /* math_exp: ROUND '(' math_exp ')'  */
+#line 757 "src/mapparser.y"
+                           { (yyval.dblval) = (MS_NINT((yyvsp[-1].dblval))); }
 #line 2410 "src/mapparser.c"
     break;
 
+  case 77: /* shape_exp: '(' shape_exp ')'  */
+#line 761 "src/mapparser.y"
+                      { (yyval.shpval) = (yyvsp[-1].shpval); }
+#line 2416 "src/mapparser.c"
+    break;
+
   case 78: /* shape_exp: YYBUFFER '(' shape_exp ',' math_exp ')'  */
-#line 756 "src/mapparser.y"
+#line 762 "src/mapparser.y"
                                             {
     shapeObj *s;
     s = msGEOSBuffer((yyvsp[-3].shpval), (yyvsp[-1].dblval));
@@ -2425,11 +2431,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2429 "src/mapparser.c"
+#line 2435 "src/mapparser.c"
     break;
 
   case 79: /* shape_exp: INNER '(' shape_exp ')'  */
-#line 770 "src/mapparser.y"
+#line 776 "src/mapparser.y"
                             {
     shapeObj *s;
     s = msRings2Shape((yyvsp[-1].shpval), MS_FALSE);
@@ -2444,11 +2450,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2448 "src/mapparser.c"
+#line 2454 "src/mapparser.c"
     break;
 
   case 80: /* shape_exp: OUTER '(' shape_exp ')'  */
-#line 784 "src/mapparser.y"
+#line 790 "src/mapparser.y"
                             {
     shapeObj *s;
     s = msRings2Shape((yyvsp[-1].shpval), MS_TRUE);
@@ -2463,11 +2469,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2467 "src/mapparser.c"
+#line 2473 "src/mapparser.c"
     break;
 
   case 81: /* shape_exp: CENTERLINE '(' shape_exp ')'  */
-#line 798 "src/mapparser.y"
+#line 804 "src/mapparser.y"
                                  {
     shapeObj *s;
     s = msGEOSCenterline((yyvsp[-1].shpval));
@@ -2482,11 +2488,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2486 "src/mapparser.c"
+#line 2492 "src/mapparser.c"
     break;
 
   case 82: /* shape_exp: DIFFERENCE '(' shape_exp ',' shape_exp ')'  */
-#line 812 "src/mapparser.y"
+#line 818 "src/mapparser.y"
                                                {
     shapeObj *s;
     s = msGEOSDifference((yyvsp[-3].shpval), (yyvsp[-1].shpval));
@@ -2501,11 +2507,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2505 "src/mapparser.c"
+#line 2511 "src/mapparser.c"
     break;
 
   case 83: /* shape_exp: DENSIFY '(' shape_exp ',' math_exp ')'  */
-#line 826 "src/mapparser.y"
+#line 832 "src/mapparser.y"
                                            {
     shapeObj *s;
     s = msDensify((yyvsp[-3].shpval), (yyvsp[-1].dblval));
@@ -2520,11 +2526,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2524 "src/mapparser.c"
+#line 2530 "src/mapparser.c"
     break;
 
   case 84: /* shape_exp: SIMPLIFY '(' shape_exp ',' math_exp ')'  */
-#line 840 "src/mapparser.y"
+#line 846 "src/mapparser.y"
                                             {
     shapeObj *s;
     s = msGEOSSimplify((yyvsp[-3].shpval), (yyvsp[-1].dblval));
@@ -2539,11 +2545,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2543 "src/mapparser.c"
+#line 2549 "src/mapparser.c"
     break;
 
   case 85: /* shape_exp: SIMPLIFYPT '(' shape_exp ',' math_exp ')'  */
-#line 854 "src/mapparser.y"
+#line 860 "src/mapparser.y"
                                               {
     shapeObj *s;
     s = msGEOSTopologyPreservingSimplify((yyvsp[-3].shpval), (yyvsp[-1].dblval));
@@ -2558,11 +2564,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2562 "src/mapparser.c"
+#line 2568 "src/mapparser.c"
     break;
 
   case 86: /* shape_exp: GENERALIZE '(' shape_exp ',' math_exp ')'  */
-#line 868 "src/mapparser.y"
+#line 874 "src/mapparser.y"
                                               {
     shapeObj *s;
     s = msGeneralize((yyvsp[-3].shpval), (yyvsp[-1].dblval));
@@ -2577,11 +2583,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2581 "src/mapparser.c"
+#line 2587 "src/mapparser.c"
     break;
 
   case 87: /* shape_exp: SMOOTHSIA '(' shape_exp ')'  */
-#line 882 "src/mapparser.y"
+#line 888 "src/mapparser.y"
                                 {
     shapeObj *s;
     s = msSmoothShapeSIA((yyvsp[-1].shpval), 3, 1, NULL);
@@ -2596,11 +2602,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2600 "src/mapparser.c"
+#line 2606 "src/mapparser.c"
     break;
 
   case 88: /* shape_exp: SMOOTHSIA '(' shape_exp ',' math_exp ')'  */
-#line 896 "src/mapparser.y"
+#line 902 "src/mapparser.y"
                                              {
     shapeObj *s;
     s = msSmoothShapeSIA((yyvsp[-3].shpval), (yyvsp[-1].dblval), 1, NULL);
@@ -2615,11 +2621,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2619 "src/mapparser.c"
+#line 2625 "src/mapparser.c"
     break;
 
   case 89: /* shape_exp: SMOOTHSIA '(' shape_exp ',' math_exp ',' math_exp ')'  */
-#line 910 "src/mapparser.y"
+#line 916 "src/mapparser.y"
                                                           {
     shapeObj *s;
     s = msSmoothShapeSIA((yyvsp[-5].shpval), (yyvsp[-3].dblval), (yyvsp[-1].dblval), NULL);
@@ -2634,11 +2640,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2638 "src/mapparser.c"
+#line 2644 "src/mapparser.c"
     break;
 
   case 90: /* shape_exp: SMOOTHSIA '(' shape_exp ',' math_exp ',' math_exp ',' string_exp ')'  */
-#line 924 "src/mapparser.y"
+#line 930 "src/mapparser.y"
                                                                          {
     shapeObj *s;
     s = msSmoothShapeSIA((yyvsp[-7].shpval), (yyvsp[-5].dblval), (yyvsp[-3].dblval), (yyvsp[-1].strval));
@@ -2654,11 +2660,11 @@ yyreduce:
     s->scratch = MS_TRUE;
     (yyval.shpval) = s;
   }
-#line 2658 "src/mapparser.c"
+#line 2664 "src/mapparser.c"
     break;
 
   case 91: /* shape_exp: JAVASCRIPT '(' shape_exp ',' string_exp ')'  */
-#line 939 "src/mapparser.y"
+#line 945 "src/mapparser.y"
                                                 {
 #ifdef USE_V8_MAPSCRIPT
     shapeObj *s;
@@ -2679,28 +2685,28 @@ yyreduce:
     return(-1);
 #endif
   }
-#line 2683 "src/mapparser.c"
-    break;
-
-  case 93: /* string_exp: '(' string_exp ')'  */
-#line 962 "src/mapparser.y"
-                       { (yyval.strval) = (yyvsp[-1].strval); }
 #line 2689 "src/mapparser.c"
     break;
 
+  case 93: /* string_exp: '(' string_exp ')'  */
+#line 968 "src/mapparser.y"
+                       { (yyval.strval) = (yyvsp[-1].strval); }
+#line 2695 "src/mapparser.c"
+    break;
+
   case 94: /* string_exp: string_exp '+' string_exp  */
-#line 963 "src/mapparser.y"
+#line 969 "src/mapparser.y"
                               { 
     (yyval.strval) = (char *)malloc(strlen((yyvsp[-2].strval)) + strlen((yyvsp[0].strval)) + 1);
     sprintf((yyval.strval), "%s%s", (yyvsp[-2].strval), (yyvsp[0].strval));
     msReplaceFreeableStr(&((yyvsp[-2].strval)), NULL);
     msReplaceFreeableStr(&((yyvsp[0].strval)), NULL);
   }
-#line 2700 "src/mapparser.c"
+#line 2706 "src/mapparser.c"
     break;
 
   case 95: /* string_exp: TOSTRING '(' math_exp ',' string_exp ')'  */
-#line 969 "src/mapparser.y"
+#line 975 "src/mapparser.y"
                                              {
     char* ret = msToString((yyvsp[-1].strval), (yyvsp[-3].dblval));
     msReplaceFreeableStr(&((yyvsp[-1].strval)), NULL);
@@ -2710,62 +2716,62 @@ yyreduce:
     }
     (yyval.strval) = ret;
   }
-#line 2714 "src/mapparser.c"
+#line 2720 "src/mapparser.c"
     break;
 
   case 96: /* string_exp: COMMIFY '(' string_exp ')'  */
-#line 978 "src/mapparser.y"
+#line 984 "src/mapparser.y"
                                {  
     (yyvsp[-1].strval) = msCommifyString((yyvsp[-1].strval)); 
     (yyval.strval) = (yyvsp[-1].strval); 
   }
-#line 2723 "src/mapparser.c"
+#line 2729 "src/mapparser.c"
     break;
 
   case 97: /* string_exp: UPPER '(' string_exp ')'  */
-#line 982 "src/mapparser.y"
+#line 988 "src/mapparser.y"
                              {  
     msStringToUpper((yyvsp[-1].strval)); 
     (yyval.strval) = (yyvsp[-1].strval); 
   }
-#line 2732 "src/mapparser.c"
+#line 2738 "src/mapparser.c"
     break;
 
   case 98: /* string_exp: LOWER '(' string_exp ')'  */
-#line 986 "src/mapparser.y"
+#line 992 "src/mapparser.y"
                              {  
     msStringToLower((yyvsp[-1].strval)); 
     (yyval.strval) = (yyvsp[-1].strval); 
   }
-#line 2741 "src/mapparser.c"
+#line 2747 "src/mapparser.c"
     break;
 
   case 99: /* string_exp: INITCAP '(' string_exp ')'  */
-#line 990 "src/mapparser.y"
+#line 996 "src/mapparser.y"
                                {  
     msStringInitCap((yyvsp[-1].strval)); 
     (yyval.strval) = (yyvsp[-1].strval); 
   }
-#line 2750 "src/mapparser.c"
+#line 2756 "src/mapparser.c"
     break;
 
   case 100: /* string_exp: FIRSTCAP '(' string_exp ')'  */
-#line 994 "src/mapparser.y"
+#line 1000 "src/mapparser.y"
                                 {  
     msStringFirstCap((yyvsp[-1].strval)); 
     (yyval.strval) = (yyvsp[-1].strval); 
   }
-#line 2759 "src/mapparser.c"
-    break;
-
-  case 102: /* time_exp: '(' time_exp ')'  */
-#line 1001 "src/mapparser.y"
-                     { (yyval.tmval) = (yyvsp[-1].tmval); }
 #line 2765 "src/mapparser.c"
     break;
 
+  case 102: /* time_exp: '(' time_exp ')'  */
+#line 1007 "src/mapparser.y"
+                     { (yyval.tmval) = (yyvsp[-1].tmval); }
+#line 2771 "src/mapparser.c"
+    break;
 
-#line 2769 "src/mapparser.c"
+
+#line 2775 "src/mapparser.c"
 
       default: break;
     }
@@ -2958,7 +2964,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 1004 "src/mapparser.y"
+#line 1010 "src/mapparser.y"
 
 
 /*
