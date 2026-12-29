@@ -784,7 +784,7 @@ int msSHPWriteShape(SHPHandle psSHP, shapeObj *shape) {
       (uchar *)msSmallMalloc(nPoints * 4 * sizeof(double) + nParts * 8 + 128);
   nShapeType = psSHP->nShapeType;
 
-  if (shape->type == MS_SHAPE_NULL) {
+  if (shape->type == MS_SHAPE_NULL || nPoints == 0) {
     nShapeType = 0;
     nRecordSize = 12;
   }
@@ -1041,7 +1041,9 @@ int msSHPWriteShape(SHPHandle psSHP, shapeObj *shape) {
     /* -------------------------------------------------------------------- */
     /*  Expand file wide bounds based on this shape.        */
     /* -------------------------------------------------------------------- */
-    if (psSHP->nRecords == 1) {
+    if (nPoints == 0) {
+      /* nothing to add to the bounds */
+    } else if (psSHP->nRecords == 1) {
       psSHP->adBoundsMin[0] = psSHP->adBoundsMax[0] = shape->line[0].point[0].x;
       psSHP->adBoundsMin[1] = psSHP->adBoundsMax[1] = shape->line[0].point[0].y;
       psSHP->adBoundsMin[2] = psSHP->adBoundsMax[2] = shape->line[0].point[0].z;
