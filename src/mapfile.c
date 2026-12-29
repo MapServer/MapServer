@@ -4672,7 +4672,8 @@ int loadLayer(layerObj *layer, mapObj *map) {
       MS_CHECK_ALLOC(layer->grid, sizeof(graticuleObj), -1);
 
       initGrid(layer->grid);
-      loadGrid(layer);
+      if (loadGrid(layer) == -1)
+        return (-1);
       break;
     case (GROUP):
       if (getString(&layer->group) == MS_FAILURE)

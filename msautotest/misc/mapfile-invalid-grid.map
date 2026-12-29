@@ -1,0 +1,24 @@
+#
+# Test that a parsing error in a GRID block is reported
+#
+# RUN_PARMS: mapfile-invalid-grid.txt [MAPSERV] QUERY_STRING="map=[MAPFILE]&mode=map" > [RESULT]
+#
+MAP
+  NAME "mapfile-invalid-grid"
+  SIZE 20 20
+  EXTENT 0 0 100 100
+  IMAGETYPE png
+
+  LAYER
+    NAME "points"
+    TYPE POINT
+    STATUS DEFAULT
+    FEATURE
+      POINTS 50 50 END
+    END
+    GRID
+      LABELFORMAT "DD"
+      MININTERVAL bogus
+    END
+  END
+END
