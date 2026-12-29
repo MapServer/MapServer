@@ -2591,11 +2591,13 @@ static int msTiledSHPNextShape(layerObj *layer, shapeObj *shape) {
     }
 
     shape->tileindex = tSHP->tileshpfile->lastshape;
-    shape->numvalues = layer->numitems;
-    shape->values = msDBFGetValueList(tSHP->shpfile->hDBF, i, layer->iteminfo,
-                                      layer->numitems);
-    if (!shape->values)
-      shape->numvalues = 0;
+    if (layer->numitems > 0 && layer->iteminfo) {
+      shape->numvalues = layer->numitems;
+      shape->values = msDBFGetValueList(tSHP->shpfile->hDBF, i, layer->iteminfo,
+                                        layer->numitems);
+      if (!shape->values)
+        return (MS_FAILURE);
+    }
 
     filter_passed = MS_TRUE; /* By default accept ANY shape */
     if (layer->numitems > 0 && layer->iteminfo) {
@@ -3039,11 +3041,13 @@ int msSHPLayerNextShape(layerObj *layer, shapeObj *shape) {
     msFreeShape(shape);
     return msSHPLayerNextShape(layer, shape); /* skip NULL shapes */
   }
-  shape->numvalues = layer->numitems;
-  shape->values =
-      msDBFGetValueList(shpfile->hDBF, i, layer->iteminfo, layer->numitems);
-  if (!shape->values)
-    shape->numvalues = 0;
+  if (layer->numitems > 0 && layer->iteminfo) {
+    shape->numvalues = layer->numitems;
+    shape->values =
+        msDBFGetValueList(shpfile->hDBF, i, layer->iteminfo, layer->numitems);
+    if (!shape->values)
+      return MS_FAILURE;
+  }
 
   return MS_SUCCESS;
 }
