@@ -1,0 +1,7 @@
+Content-Type: text/html
+
+<HTML>
+<HEAD><TITLE>MapServer Message</TITLE></HEAD>
+<BODY BGCOLOR="#FFFFFF">
+loadLabel(): General error message. Invalid ANGLE, must be between -360 and 360 (line 21)
+</BODY></HTML>

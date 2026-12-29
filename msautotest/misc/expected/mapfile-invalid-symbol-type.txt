@@ -1,0 +1,7 @@
+Content-Type: text/html
+
+<HTML>
+<HEAD><TITLE>MapServer Message</TITLE></HEAD>
+<BODY BGCOLOR="#FFFFFF">
+loadSymbol(): Symbol definition error. Parsing error near (angle):(line 14)
+</BODY></HTML>

@@ -383,7 +383,7 @@ int msBuildPluginLibraryPath(char **dest, const char *lib_str, mapObj *map) {
 #if !defined(_WIN32)
   if (lib_str) {
     size_t len = strlen(lib_str);
-    if (3 < len && strcmp(lib_str + len - 3, ".so")) {
+    if (len < 3 || strcmp(lib_str + len - 3, ".so")) {
       strlcpy(szLibPathExt, lib_str, MS_MAXPATHLEN);
       strlcat(szLibPathExt, ".so", MS_MAXPATHLEN);
       lib_str = szLibPathExt;
@@ -475,8 +475,9 @@ int loadColor(colorObj *color, attributeBindingObj *binding) {
       return MS_FAILURE;
   } else if (symbol == MS_STRING) {
     int len = strlen(msyystring_buffer);
-    if (msyystring_buffer[0] == '#' &&
-        (len == 7 || len == 9)) { /* got a hex color w/optional alpha */
+    if (msyystring_buffer[0] == '#' && (len == 7 || len == 9) &&
+        (int)strspn(msyystring_buffer + 1, "0123456789abcdefABCDEF") ==
+            len - 1) { /* got a hex color w/optional alpha */
       hex[0] = msyystring_buffer[1];
       hex[1] = msyystring_buffer[2];
       color->red = msHexToInt(hex);
@@ -1133,15 +1134,29 @@ static int loadFeature(layerObj *player, int type) {
 
       /* todo, what do we do with multiple WKT property occurrences? */
 
+      /* keep the attributes already read for this feature */
+      char **values = shape->values;
+      int numvalues = shape->numvalues;
+      char *text = shape->text;
+      shape->values = NULL;
+      shape->numvalues = 0;
+      shape->text = NULL;
+
       msFreeShape(shape);
       msFree(shape);
-      if (getString(&string) == MS_FAILURE)
-        return (MS_FAILURE);
-
-      if ((shape = msShapeFromWKT(string)) == NULL)
-        status = MS_FAILURE;
-
+      shape = NULL;
+      if (getString(&string) == MS_SUCCESS)
+        shape = msShapeFromWKT(string);
       msFree(string); /* clean up */
+
+      if (shape == NULL) {
+        msFreeCharArray(values, numvalues);
+        msFree(text);
+        return (MS_FAILURE);
+      }
+      shape->values = values;
+      shape->numvalues = numvalues;
+      shape->text = text;
 
       if (status == MS_FAILURE) {
         msFreeShape(shape); /* clean up */
@@ -1810,7 +1825,7 @@ static int loadLabel(labelObj *label) {
           msSetError(MS_MISCERR,
                      "Invalid ANGLE, must be between -360 and 360 (line %d)",
                      "loadLabel()", msyylineno);
-          return (MS_FAILURE);
+          return (-1);
         }
         label->angle = (double)msyynumber;
       } else if (symbol == MS_BINDING) {
@@ -1942,7 +1957,7 @@ static int loadLabel(labelObj *label) {
           msSetError(MS_MISCERR,
                      "Invalid MINFEATURESIZE, must be greater than 0 (line %d)",
                      "loadLabel()", msyylineno);
-          return (MS_FAILURE);
+          return (-1);
         }
         label->minfeaturesize = (int)msyynumber;
       } else
@@ -1958,7 +1973,7 @@ static int loadLabel(labelObj *label) {
       break;
     case (OFFSET):
       if ((symbol = getSymbol(2, MS_NUMBER, MS_BINDING)) == -1)
-        return (MS_FAILURE);
+        return (-1);
       if (symbol == MS_NUMBER)
         label->offsetx = (int)msyynumber; // any integer ok
       else {
@@ -1970,7 +1985,7 @@ static int loadLabel(labelObj *label) {
       }
 
       if ((symbol = getSymbol(2, MS_NUMBER, MS_BINDING)) == -1)
-        return (MS_FAILURE);
+        return (-1);
       if (symbol == MS_NUMBER)
         label->offsety = (int)msyynumber; // any integer ok
       else {
@@ -2394,6 +2409,7 @@ int loadExpression(expressionObj *exp) {
   }
   exp->string = msStrdup(msyystring_buffer);
   exp->native_string = NULL;
+  exp->flags = exp->flags & ~MS_EXP_INSENSITIVE;
 
   if (exp->type == MS_ISTRING) {
     exp->flags = exp->flags | MS_EXP_INSENSITIVE;
@@ -2894,9 +2910,11 @@ int loadStyle(styleObj *style) {
       int s;
       if ((s = getSymbol(2, MS_STRING, MS_EXPRESSION)) == -1)
         return (MS_FAILURE);
-      if (s == MS_STRING)
+      if (s == MS_STRING) {
         msStyleSetGeomTransform(style, msyystring_buffer);
-      else {
+        if (style->_geomtransform.type == MS_GEOMTRANSFORM_NONE)
+          return (MS_FAILURE);
+      } else {
         /* handle expression case here for the moment */
         msFree(style->_geomtransform.string);
         style->_geomtransform.string = msStrdup(msyystring_buffer);
@@ -4671,7 +4689,8 @@ int loadLayer(layerObj *layer, mapObj *map) {
       MS_CHECK_ALLOC(layer->grid, sizeof(graticuleObj), -1);
 
       initGrid(layer->grid);
-      loadGrid(layer);
+      if (loadGrid(layer) == -1)
+        return (-1);
       break;
     case (GROUP):
       if (getString(&layer->group) == MS_FAILURE)
@@ -4679,7 +4698,7 @@ int loadLayer(layerObj *layer, mapObj *map) {
       break;
     case (GEOMTRANSFORM): {
       if (getSymbol(1, MS_EXPRESSION) == -1)
-        return (MS_FAILURE);
+        return (-1);
       /* handle expression case here for the moment */
       msFree(layer->_geomtransform.string);
       layer->_geomtransform.string = msStrdup(msyystring_buffer);
@@ -4833,8 +4852,8 @@ int loadLayer(layerObj *layer, mapObj *map) {
       if (msGrowLayerScaletokens(layer) == NULL)
         return (-1);
       initScaleToken(&layer->scaletokens[layer->numscaletokens]);
-      if (loadScaletoken(&layer->scaletokens[layer->numscaletokens], layer) ==
-          -1) {
+      if (loadScaletoken(&layer->scaletokens[layer->numscaletokens], layer) !=
+          MS_SUCCESS) {
         freeScaleToken(&layer->scaletokens[layer->numscaletokens]);
         return (-1);
       }
@@ -5433,8 +5452,9 @@ static int loadOutputFormat(mapObj *map) {
             format->imagemode == MS_IMAGEMODE_BYTE)
           format->renderer = MS_RENDER_WITH_RAWDATA;
       }
-      while (numformatoptions--) {
-        char *key = strchr(formatoptions[numformatoptions], '=');
+      /* apply in mapfile order so that the last value of a key wins */
+      for (int i = 0; i < numformatoptions; i++) {
+        char *key = strchr(formatoptions[i], '=');
         if (!key || !*(key + 1)) {
           msSetError(
               MS_MISCERR,
@@ -5444,8 +5464,8 @@ static int loadOutputFormat(mapObj *map) {
         }
         *key = 0;
         key++;
-        msSetOutputFormatOption(format, formatoptions[numformatoptions], key);
-        free(formatoptions[numformatoptions]);
+        msSetOutputFormatOption(format, formatoptions[i], key);
+        free(formatoptions[i]);
       }
 
       format->inmapfile = MS_TRUE;
@@ -5980,7 +6000,7 @@ int loadQueryMap(queryMapObj *querymap, mapObj *map) {
       break; /* for string loads */
     case (COLOR):
       if (loadColor(&(querymap->color), NULL) != MS_SUCCESS)
-        return MS_FAILURE;
+        return (-1);
       break;
     case (EOF):
       msSetError(MS_EOFERR, NULL, "loadQueryMap()");
@@ -6757,6 +6777,12 @@ static int loadMapInternal(mapObj *map) {
       /*** Compute rotated extent info if applicable ***/
       msMapComputeGeotransform(map);
 
+      if (map->width > map->maxsize || map->height > map->maxsize) {
+        msSetError(MS_MISCERR, "SIZE is larger than MAXSIZE (%d).",
+                   "msLoadMap()", map->maxsize);
+        return MS_FAILURE;
+      }
+
       /*** OUTPUTFORMAT related setup ***/
       if (msPostMapParseOutputFormatSetup(map) == MS_FAILURE)
         return MS_FAILURE;
@@ -6811,6 +6837,10 @@ static int loadMapInternal(mapObj *map) {
       map->imagetype = getToken();
       break;
     case (LATLON):
+      /* replace the default projection set by initMap() */
+      msFreeProjectionExceptContext(&map->latlon);
+      map->latlon.args =
+          (char **)msSmallMalloc(MS_MAXPROJARGS * sizeof(char *));
       if (loadProjection(&map->latlon, map) == -1)
         return MS_FAILURE;
       break;
@@ -7303,21 +7333,17 @@ static void applyOutputFormatDefaultSubstitutions(outputFormatObj *format,
     const char *default_key = msFirstKeyFromHashTable(table);
     while (default_key) {
       if (!strncasecmp(default_key, "default_", 8)) {
-        char *new_filename = NULL;
         size_t buffer_size = (strlen(default_key) - 5);
         char *tag = (char *)msSmallMalloc(buffer_size);
         snprintf(tag, buffer_size, "%%%s%%", &(default_key[8]));
 
-        new_filename = msStrdup(tmpfilename);
-        new_filename = msCaseReplaceSubstring(
-            new_filename, tag, msLookupHashTable(table, default_key));
+        tmpfilename = msCaseReplaceSubstring(
+            tmpfilename, tag, msLookupHashTable(table, default_key));
         free(tag);
-
-        msSetOutputFormatOption(format, option, new_filename);
-        free(new_filename);
       }
       default_key = msNextKeyFromHashTable(table, default_key);
     }
+    msSetOutputFormatOption(format, option, tmpfilename);
     msFree(tmpfilename);
   }
   return;

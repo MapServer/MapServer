@@ -1,0 +1,13 @@
+#
+# Test that SIZE is checked against a MAXSIZE that comes after it
+#
+# RUN_PARMS: mapfile-size-above-maxsize.txt [MAPSERV] QUERY_STRING="map=[MAPFILE]&mode=map" > [RESULT]
+#
+MAP
+  NAME "mapfile-size-above-maxsize"
+  SIZE 20 20
+  EXTENT 0 0 100 100
+  IMAGETYPE png
+  SIZE 2000 2000
+  MAXSIZE 100
+END

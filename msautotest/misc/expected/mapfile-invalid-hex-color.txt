@@ -1,0 +1,7 @@
+Content-Type: text/html
+
+<HTML>
+<HEAD><TITLE>MapServer Message</TITLE></HEAD>
+<BODY BGCOLOR="#FFFFFF">
+loadColor(): Symbol definition error. Invalid hex color (#zzzzzz):(line 21)
+</BODY></HTML>

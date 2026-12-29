@@ -1,0 +1,25 @@
+#
+# Test that a hex color with characters that are not hex digits is rejected
+#
+# RUN_PARMS: mapfile-invalid-hex-color.txt [MAPSERV] QUERY_STRING="map=[MAPFILE]&mode=map" > [RESULT]
+#
+MAP
+  NAME "mapfile-invalid-hex-color"
+  SIZE 20 20
+  EXTENT 0 0 100 100
+  IMAGETYPE png
+
+  LAYER
+    NAME "points"
+    TYPE POINT
+    STATUS DEFAULT
+    FEATURE
+      POINTS 50 50 END
+    END
+    CLASS
+      STYLE
+        COLOR "#zzzzzz"
+      END
+    END
+  END
+END

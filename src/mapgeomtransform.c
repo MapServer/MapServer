@@ -39,21 +39,21 @@ void msStyleSetGeomTransform(styleObj *s, const char *transform) {
     s->_geomtransform.type = MS_GEOMTRANSFORM_NONE;
     return;
   }
-  if (!strncasecmp("start", transform, 5)) {
+  if (!strcasecmp("start", transform)) {
     s->_geomtransform.type = MS_GEOMTRANSFORM_START;
-  } else if (!strncasecmp("end", transform, 3)) {
+  } else if (!strcasecmp("end", transform)) {
     s->_geomtransform.type = MS_GEOMTRANSFORM_END;
-  } else if (!strncasecmp("vertices", transform, 8)) {
+  } else if (!strcasecmp("vertices", transform)) {
     s->_geomtransform.type = MS_GEOMTRANSFORM_VERTICES;
-  } else if (!strncasecmp("bbox", transform, 4)) {
+  } else if (!strcasecmp("bbox", transform)) {
     s->_geomtransform.type = MS_GEOMTRANSFORM_BBOX;
-  } else if (!strncasecmp("labelpnt", transform, 8)) {
+  } else if (!strcasecmp("labelpnt", transform)) {
     s->_geomtransform.type = MS_GEOMTRANSFORM_LABELPOINT;
-  } else if (!strncasecmp("labelpoly", transform, 9)) {
+  } else if (!strcasecmp("labelpoly", transform)) {
     s->_geomtransform.type = MS_GEOMTRANSFORM_LABELPOLY;
-  } else if (!strncasecmp("labelcenter", transform, 11)) {
+  } else if (!strcasecmp("labelcenter", transform)) {
     s->_geomtransform.type = MS_GEOMTRANSFORM_LABELCENTER;
-  } else if (!strncasecmp("centroid", transform, 8)) {
+  } else if (!strcasecmp("centroid", transform)) {
     s->_geomtransform.type = MS_GEOMTRANSFORM_CENTROID;
   } else {
     s->_geomtransform.type = MS_GEOMTRANSFORM_NONE;
