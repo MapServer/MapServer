@@ -1134,15 +1134,29 @@ static int loadFeature(layerObj *player, int type) {
 
       /* todo, what do we do with multiple WKT property occurrences? */
 
+      /* keep the attributes already read for this feature */
+      char **values = shape->values;
+      int numvalues = shape->numvalues;
+      char *text = shape->text;
+      shape->values = NULL;
+      shape->numvalues = 0;
+      shape->text = NULL;
+
       msFreeShape(shape);
       msFree(shape);
-      if (getString(&string) == MS_FAILURE)
-        return (MS_FAILURE);
-
-      if ((shape = msShapeFromWKT(string)) == NULL)
-        status = MS_FAILURE;
-
+      shape = NULL;
+      if (getString(&string) == MS_SUCCESS)
+        shape = msShapeFromWKT(string);
       msFree(string); /* clean up */
+
+      if (shape == NULL) {
+        msFreeCharArray(values, numvalues);
+        msFree(text);
+        return (MS_FAILURE);
+      }
+      shape->values = values;
+      shape->numvalues = numvalues;
+      shape->text = text;
 
       if (status == MS_FAILURE) {
         msFreeShape(shape); /* clean up */
