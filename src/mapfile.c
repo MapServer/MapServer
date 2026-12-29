@@ -5435,8 +5435,9 @@ static int loadOutputFormat(mapObj *map) {
             format->imagemode == MS_IMAGEMODE_BYTE)
           format->renderer = MS_RENDER_WITH_RAWDATA;
       }
-      while (numformatoptions--) {
-        char *key = strchr(formatoptions[numformatoptions], '=');
+      /* apply in mapfile order so that the last value of a key wins */
+      for (int i = 0; i < numformatoptions; i++) {
+        char *key = strchr(formatoptions[i], '=');
         if (!key || !*(key + 1)) {
           msSetError(
               MS_MISCERR,
@@ -5446,8 +5447,8 @@ static int loadOutputFormat(mapObj *map) {
         }
         *key = 0;
         key++;
-        msSetOutputFormatOption(format, formatoptions[numformatoptions], key);
-        free(formatoptions[numformatoptions]);
+        msSetOutputFormatOption(format, formatoptions[i], key);
+        free(formatoptions[i]);
       }
 
       format->inmapfile = MS_TRUE;

@@ -783,6 +783,9 @@ void msSetOutputFormatOption(outputFormatObj *format, const char *key,
   /* -------------------------------------------------------------------- */
   len = strlen(key);
 
+  if (strcasecmp(key, "BAND_COUNT") == 0)
+    format->bands = atoi(value);
+
   for (i = 0; i < format->numformatoptions; i++) {
     if (strncasecmp(format->formatoptions[i], key, len) == 0 &&
         format->formatoptions[i][len] == '=') {
@@ -804,8 +807,6 @@ void msSetOutputFormatOption(outputFormatObj *format, const char *key,
   /* -------------------------------------------------------------------- */
   /*      Capture generic value(s) we are interested in.                  */
   /* -------------------------------------------------------------------- */
-  if (strcasecmp(key, "BAND_COUNT") == 0)
-    format->bands = atoi(value);
 }
 
 /************************************************************************/
