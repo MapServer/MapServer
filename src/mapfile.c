@@ -2895,9 +2895,11 @@ int loadStyle(styleObj *style) {
       int s;
       if ((s = getSymbol(2, MS_STRING, MS_EXPRESSION)) == -1)
         return (MS_FAILURE);
-      if (s == MS_STRING)
+      if (s == MS_STRING) {
         msStyleSetGeomTransform(style, msyystring_buffer);
-      else {
+        if (style->_geomtransform.type == MS_GEOMTRANSFORM_NONE)
+          return (MS_FAILURE);
+      } else {
         /* handle expression case here for the moment */
         msFree(style->_geomtransform.string);
         style->_geomtransform.string = msStrdup(msyystring_buffer);
