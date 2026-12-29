@@ -466,6 +466,7 @@ DBFHandle msDBFCreate(const char *pszFilename)
 
   psDBF->pszStringField = NULL;
   psDBF->nStringFieldLen = 0;
+  psDBF->pszEncoding = NULL;
 
   psDBF->bNoHeader = MS_TRUE;
   psDBF->bUpdated = MS_FALSE;
