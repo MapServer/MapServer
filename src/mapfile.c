@@ -475,8 +475,9 @@ int loadColor(colorObj *color, attributeBindingObj *binding) {
       return MS_FAILURE;
   } else if (symbol == MS_STRING) {
     int len = strlen(msyystring_buffer);
-    if (msyystring_buffer[0] == '#' &&
-        (len == 7 || len == 9)) { /* got a hex color w/optional alpha */
+    if (msyystring_buffer[0] == '#' && (len == 7 || len == 9) &&
+        (int)strspn(msyystring_buffer + 1, "0123456789abcdefABCDEF") ==
+            len - 1) { /* got a hex color w/optional alpha */
       hex[0] = msyystring_buffer[1];
       hex[1] = msyystring_buffer[2];
       color->red = msHexToInt(hex);
