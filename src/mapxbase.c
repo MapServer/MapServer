@@ -705,7 +705,8 @@ static const char *msDBFReadAttribute(DBFHandle psDBF, int hEntity, int iField)
 int msDBFReadIntegerAttribute(DBFHandle psDBF, int iRecord, int iField)
 
 {
-  return (atoi(msDBFReadAttribute(psDBF, iRecord, iField)));
+  const char *value = msDBFReadAttribute(psDBF, iRecord, iField);
+  return value ? atoi(value) : 0;
 }
 
 /************************************************************************/
@@ -714,7 +715,8 @@ int msDBFReadIntegerAttribute(DBFHandle psDBF, int iRecord, int iField)
 /*      Read a double attribute.                                        */
 /************************************************************************/
 double msDBFReadDoubleAttribute(DBFHandle psDBF, int iRecord, int iField) {
-  return (atof(msDBFReadAttribute(psDBF, iRecord, iField)));
+  const char *value = msDBFReadAttribute(psDBF, iRecord, iField);
+  return value ? atof(value) : 0;
 }
 
 /************************************************************************/
