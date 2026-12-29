@@ -1,0 +1,17 @@
+#
+# Test that a keyword that is not a symbol type is rejected as SYMBOL TYPE
+#
+# RUN_PARMS: mapfile-invalid-symbol-type.txt [MAPSERV] QUERY_STRING="map=[MAPFILE]&mode=map" > [RESULT]
+#
+MAP
+  NAME "mapfile-invalid-symbol-type"
+  SIZE 20 20
+  EXTENT 0 0 100 100
+  IMAGETYPE png
+
+  SYMBOL
+    NAME "s"
+    TYPE angle
+    POINTS 1 1 END
+  END
+END

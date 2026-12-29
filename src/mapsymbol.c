@@ -294,10 +294,22 @@ int loadSymbol(symbolObj *s, char *symbolpath) {
         return (-1);
       break;
     case (TYPE):
-      if ((s->type = getSymbol(8, MS_SYMBOL_VECTOR, MS_SYMBOL_ELLIPSE,
+      if ((s->type = getSymbol(7, MS_SYMBOL_VECTOR, MS_SYMBOL_ELLIPSE,
                                MS_SYMBOL_PIXMAP, MS_SYMBOL_SIMPLE, MS_TRUETYPE,
                                MS_SYMBOL_HATCH, MS_SYMBOL_SVG)) == -1)
         return (-1);
+      /* other keywords share token values with the symbol types */
+      if (strcasecmp(msyystring_buffer, "vector") != 0 &&
+          strcasecmp(msyystring_buffer, "ellipse") != 0 &&
+          strcasecmp(msyystring_buffer, "pixmap") != 0 &&
+          strcasecmp(msyystring_buffer, "simple") != 0 &&
+          strcasecmp(msyystring_buffer, "truetype") != 0 &&
+          strcasecmp(msyystring_buffer, "hatch") != 0 &&
+          strcasecmp(msyystring_buffer, "svg") != 0) {
+        msSetError(MS_SYMERR, "Parsing error near (%s):(line %d)",
+                   "loadSymbol()", msyystring_buffer, msyylineno);
+        return (-1);
+      }
       if (s->type ==
           MS_TRUETYPE) /* TrueType keyword is valid several place in map files
                           and symbol files, this simplifies the lexer */
