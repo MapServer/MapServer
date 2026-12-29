@@ -6758,6 +6758,12 @@ static int loadMapInternal(mapObj *map) {
       /*** Compute rotated extent info if applicable ***/
       msMapComputeGeotransform(map);
 
+      if (map->width > map->maxsize || map->height > map->maxsize) {
+        msSetError(MS_MISCERR, "SIZE is larger than MAXSIZE (%d).",
+                   "msLoadMap()", map->maxsize);
+        return MS_FAILURE;
+      }
+
       /*** OUTPUTFORMAT related setup ***/
       if (msPostMapParseOutputFormatSetup(map) == MS_FAILURE)
         return MS_FAILURE;
