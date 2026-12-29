@@ -1825,7 +1825,7 @@ static int loadLabel(labelObj *label) {
           msSetError(MS_MISCERR,
                      "Invalid ANGLE, must be between -360 and 360 (line %d)",
                      "loadLabel()", msyylineno);
-          return (MS_FAILURE);
+          return (-1);
         }
         label->angle = (double)msyynumber;
       } else if (symbol == MS_BINDING) {
@@ -1957,7 +1957,7 @@ static int loadLabel(labelObj *label) {
           msSetError(MS_MISCERR,
                      "Invalid MINFEATURESIZE, must be greater than 0 (line %d)",
                      "loadLabel()", msyylineno);
-          return (MS_FAILURE);
+          return (-1);
         }
         label->minfeaturesize = (int)msyynumber;
       } else
@@ -1973,7 +1973,7 @@ static int loadLabel(labelObj *label) {
       break;
     case (OFFSET):
       if ((symbol = getSymbol(2, MS_NUMBER, MS_BINDING)) == -1)
-        return (MS_FAILURE);
+        return (-1);
       if (symbol == MS_NUMBER)
         label->offsetx = (int)msyynumber; // any integer ok
       else {
@@ -1985,7 +1985,7 @@ static int loadLabel(labelObj *label) {
       }
 
       if ((symbol = getSymbol(2, MS_NUMBER, MS_BINDING)) == -1)
-        return (MS_FAILURE);
+        return (-1);
       if (symbol == MS_NUMBER)
         label->offsety = (int)msyynumber; // any integer ok
       else {
@@ -4698,7 +4698,7 @@ int loadLayer(layerObj *layer, mapObj *map) {
       break;
     case (GEOMTRANSFORM): {
       if (getSymbol(1, MS_EXPRESSION) == -1)
-        return (MS_FAILURE);
+        return (-1);
       /* handle expression case here for the moment */
       msFree(layer->_geomtransform.string);
       layer->_geomtransform.string = msStrdup(msyystring_buffer);
@@ -4852,8 +4852,8 @@ int loadLayer(layerObj *layer, mapObj *map) {
       if (msGrowLayerScaletokens(layer) == NULL)
         return (-1);
       initScaleToken(&layer->scaletokens[layer->numscaletokens]);
-      if (loadScaletoken(&layer->scaletokens[layer->numscaletokens], layer) ==
-          -1) {
+      if (loadScaletoken(&layer->scaletokens[layer->numscaletokens], layer) !=
+          MS_SUCCESS) {
         freeScaleToken(&layer->scaletokens[layer->numscaletokens]);
         return (-1);
       }
@@ -6000,7 +6000,7 @@ int loadQueryMap(queryMapObj *querymap, mapObj *map) {
       break; /* for string loads */
     case (COLOR):
       if (loadColor(&(querymap->color), NULL) != MS_SUCCESS)
-        return MS_FAILURE;
+        return (-1);
       break;
     case (EOF):
       msSetError(MS_EOFERR, NULL, "loadQueryMap()");

@@ -1,0 +1,25 @@
+#
+# Test that a LABEL with an out of range ANGLE is rejected
+#
+# RUN_PARMS: mapfile-invalid-label-angle.txt [MAPSERV] QUERY_STRING="map=[MAPFILE]&mode=map" > [RESULT]
+#
+MAP
+  NAME "mapfile-invalid-label-angle"
+  SIZE 20 20
+  EXTENT 0 0 100 100
+  IMAGETYPE png
+
+  LAYER
+    NAME "points"
+    TYPE POINT
+    STATUS DEFAULT
+    FEATURE
+      POINTS 50 50 END
+    END
+    CLASS
+      LABEL
+        ANGLE 999
+      END
+    END
+  END
+END
