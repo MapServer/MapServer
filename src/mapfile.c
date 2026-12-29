@@ -383,7 +383,7 @@ int msBuildPluginLibraryPath(char **dest, const char *lib_str, mapObj *map) {
 #if !defined(_WIN32)
   if (lib_str) {
     size_t len = strlen(lib_str);
-    if (3 < len && strcmp(lib_str + len - 3, ".so")) {
+    if (len < 3 || strcmp(lib_str + len - 3, ".so")) {
       strlcpy(szLibPathExt, lib_str, MS_MAXPATHLEN);
       strlcat(szLibPathExt, ".so", MS_MAXPATHLEN);
       lib_str = szLibPathExt;
