@@ -7312,21 +7312,17 @@ static void applyOutputFormatDefaultSubstitutions(outputFormatObj *format,
     const char *default_key = msFirstKeyFromHashTable(table);
     while (default_key) {
       if (!strncasecmp(default_key, "default_", 8)) {
-        char *new_filename = NULL;
         size_t buffer_size = (strlen(default_key) - 5);
         char *tag = (char *)msSmallMalloc(buffer_size);
         snprintf(tag, buffer_size, "%%%s%%", &(default_key[8]));
 
-        new_filename = msStrdup(tmpfilename);
-        new_filename = msCaseReplaceSubstring(
-            new_filename, tag, msLookupHashTable(table, default_key));
+        tmpfilename = msCaseReplaceSubstring(
+            tmpfilename, tag, msLookupHashTable(table, default_key));
         free(tag);
-
-        msSetOutputFormatOption(format, option, new_filename);
-        free(new_filename);
       }
       default_key = msNextKeyFromHashTable(table, default_key);
     }
+    msSetOutputFormatOption(format, option, tmpfilename);
     msFree(tmpfilename);
   }
   return;
