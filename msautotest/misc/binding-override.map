@@ -1,0 +1,61 @@
+#
+# Test that a literal value replaces an earlier attribute binding
+#
+# Each style first binds a property to an attribute and then sets it to a
+# literal value. The literal value must be used: a thick blue line and a
+# large green square. With the bindings still active they would be drawn
+# as a thin red line and a small red square.
+#
+MAP
+  NAME "binding-override"
+  SIZE 60 40
+  EXTENT 0 0 60 40
+  IMAGECOLOR 255 255 255
+  IMAGETYPE png
+
+  SYMBOL
+    NAME "square"
+    TYPE VECTOR
+    FILLED TRUE
+    POINTS 0 0 0 1 1 1 1 0 0 0 END
+  END
+
+  LAYER
+    NAME "line"
+    TYPE LINE
+    STATUS DEFAULT
+    PROCESSING "ITEMS=width,color"
+    FEATURE
+      POINTS 5 30 55 30 END
+      ITEMS "1;#ff0000"
+    END
+    CLASS
+      STYLE
+        WIDTH [width]
+        WIDTH 6
+        COLOR [color]
+        COLOR 0 0 255
+      END
+    END
+  END
+
+  LAYER
+    NAME "point"
+    TYPE POINT
+    STATUS DEFAULT
+    PROCESSING "ITEMS=size,color"
+    FEATURE
+      POINTS 30 12 END
+      ITEMS "2;#ff0000"
+    END
+    CLASS
+      STYLE
+        SYMBOL "square"
+        SIZE [size]
+        SIZE 14
+        COLOR [color]
+        COLOR 0 255 0
+      END
+    END
+  END
+END
