@@ -1794,12 +1794,28 @@ static int loadLeader(labelLeaderObj *leader) {
   }
 }
 
+/*
+** A keyword that is given again replaces the earlier value, so an attribute
+** binding left by the earlier one must not stay active.
+*/
+static void clearBinding(attributeBindingObj *binding, int *numbindings) {
+  if (binding->item) {
+    msFree(binding->item);
+    binding->item = NULL;
+    binding->index = -1;
+    (*numbindings)--;
+  }
+}
+
 static int loadLabel(labelObj *label) {
   int symbol;
 
   for (;;) {
     switch (msyylex()) {
     case (ANGLE):
+      clearBinding(&(label->bindings[MS_LABEL_BINDING_ANGLE]),
+                   &(label->numbindings));
+      label->anglemode = MS_NONE;
       if ((symbol = getSymbol(5, MS_NUMBER, MS_AUTO, MS_AUTO2, MS_FOLLOW,
                               MS_BINDING)) == -1)
         return (-1);
@@ -1824,6 +1840,8 @@ static int loadLabel(labelObj *label) {
       }
       break;
     case (ALIGN):
+      clearBinding(&(label->bindings[MS_LABEL_BINDING_ALIGN]),
+                   &(label->numbindings));
       if ((symbol = getSymbol(4, MS_ALIGN_LEFT, MS_ALIGN_CENTER, MS_ALIGN_RIGHT,
                               MS_BINDING)) == -1)
         return (-1);
@@ -1846,6 +1864,8 @@ static int loadLabel(labelObj *label) {
         return (-1);
       break;
     case (COLOR):
+      clearBinding(&(label->bindings[MS_LABEL_BINDING_COLOR]),
+                   &(label->numbindings));
       if (loadColor(&(label->color),
                     &(label->bindings[MS_LABEL_BINDING_COLOR])) != MS_SUCCESS)
         return (-1);
@@ -1868,6 +1888,8 @@ static int loadLabel(labelObj *label) {
                         expression */
       break;
     case (FONT):
+      clearBinding(&(label->bindings[MS_LABEL_BINDING_FONT]),
+                   &(label->numbindings));
       if ((symbol = getSymbol(2, MS_STRING, MS_BINDING)) == -1)
         return (-1);
 
@@ -1935,6 +1957,7 @@ static int loadLabel(labelObj *label) {
         return (-1);
       break;
     case (MINFEATURESIZE):
+      label->autominfeaturesize = MS_FALSE;
       if ((symbol = getSymbol(2, MS_NUMBER, MS_AUTO)) == -1)
         return (-1);
       if (symbol == MS_NUMBER) {
@@ -1957,6 +1980,10 @@ static int loadLabel(labelObj *label) {
         return (-1);
       break;
     case (OFFSET):
+      clearBinding(&(label->bindings[MS_LABEL_BINDING_OFFSET_X]),
+                   &(label->numbindings));
+      clearBinding(&(label->bindings[MS_LABEL_BINDING_OFFSET_Y]),
+                   &(label->numbindings));
       if ((symbol = getSymbol(2, MS_NUMBER, MS_BINDING)) == -1)
         return (MS_FAILURE);
       if (symbol == MS_NUMBER)
@@ -1982,6 +2009,8 @@ static int loadLabel(labelObj *label) {
       }
       break;
     case (OUTLINECOLOR):
+      clearBinding(&(label->bindings[MS_LABEL_BINDING_OUTLINECOLOR]),
+                   &(label->numbindings));
       if (loadColor(&(label->outlinecolor),
                     &(label->bindings[MS_LABEL_BINDING_OUTLINECOLOR])) !=
           MS_SUCCESS)
@@ -1998,6 +2027,8 @@ static int loadLabel(labelObj *label) {
         return (-1);
       break;
     case (POSITION):
+      clearBinding(&(label->bindings[MS_LABEL_BINDING_POSITION]),
+                   &(label->numbindings));
       if ((label->position =
                getSymbol(11, MS_UL, MS_UC, MS_UR, MS_CL, MS_CC, MS_CR, MS_LL,
                          MS_LC, MS_LR, MS_AUTO, MS_BINDING)) == -1)
@@ -2011,6 +2042,8 @@ static int loadLabel(labelObj *label) {
       }
       break;
     case (PRIORITY):
+      clearBinding(&(label->bindings[MS_LABEL_BINDING_PRIORITY]),
+                   &(label->numbindings));
       if (label->exprBindings[MS_LABEL_BINDING_PRIORITY].string) {
         msFreeExpression(&label->exprBindings[MS_LABEL_BINDING_PRIORITY]);
         label->nexprbindings--;
@@ -2047,6 +2080,10 @@ static int loadLabel(labelObj *label) {
         return (-1);
       break;
     case (SHADOWSIZE):
+      clearBinding(&(label->bindings[MS_LABEL_BINDING_SHADOWSIZEX]),
+                   &(label->numbindings));
+      clearBinding(&(label->bindings[MS_LABEL_BINDING_SHADOWSIZEY]),
+                   &(label->numbindings));
       if ((symbol = getSymbol(2, MS_NUMBER, MS_BINDING)) == -1)
         return (-1);
       if (symbol == MS_NUMBER) {
@@ -2814,6 +2851,9 @@ int loadStyle(styleObj *style) {
       break;
       /* End Range fields*/
     case (ANGLE):
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_ANGLE]),
+                   &(style->numbindings));
+      style->autoangle = MS_FALSE;
       if ((symbol = getSymbol(3, MS_NUMBER, MS_BINDING, MS_AUTO)) == -1)
         return (MS_FAILURE);
 
@@ -2844,6 +2884,8 @@ int loadStyle(styleObj *style) {
       }
       break;
     case (COLOR):
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_COLOR]),
+                   &(style->numbindings));
       if (loadColor(&(style->color),
                     &(style->bindings[MS_STYLE_BINDING_COLOR])) != MS_SUCCESS)
         return (MS_FAILURE);
@@ -2934,6 +2976,10 @@ int loadStyle(styleObj *style) {
         return (MS_FAILURE);
       break;
     case (OFFSET):
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_OFFSET_X]),
+                   &(style->numbindings));
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_OFFSET_Y]),
+                   &(style->numbindings));
       if ((symbol = getSymbol(2, MS_NUMBER, MS_BINDING)) == -1)
         return (MS_FAILURE);
       if (symbol == MS_NUMBER)
@@ -2959,6 +3005,8 @@ int loadStyle(styleObj *style) {
       }
       break;
     case (OPACITY):
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_OPACITY]),
+                   &(style->numbindings));
       if ((symbol = getSymbol(2, MS_NUMBER, MS_BINDING)) == -1)
         return (MS_FAILURE);
       if (symbol == MS_NUMBER)
@@ -2973,6 +3021,8 @@ int loadStyle(styleObj *style) {
       }
       break;
     case (OUTLINECOLOR):
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_OUTLINECOLOR]),
+                   &(style->numbindings));
       if (loadColor(&(style->outlinecolor),
                     &(style->bindings[MS_STYLE_BINDING_OUTLINECOLOR])) !=
           MS_SUCCESS)
@@ -3014,6 +3064,8 @@ int loadStyle(styleObj *style) {
       break;
     }
     case (OUTLINEWIDTH):
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_OUTLINEWIDTH]),
+                   &(style->numbindings));
       if ((symbol = getSymbol(2, MS_NUMBER, MS_BINDING)) == -1)
         return (MS_FAILURE);
       if (symbol == MS_NUMBER) {
@@ -3034,6 +3086,8 @@ int loadStyle(styleObj *style) {
       }
       break;
     case (SIZE):
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_SIZE]),
+                   &(style->numbindings));
       if (style->exprBindings[MS_STYLE_BINDING_SIZE].string) {
         msFreeExpression(&style->exprBindings[MS_STYLE_BINDING_SIZE]);
         style->nexprbindings--;
@@ -3066,6 +3120,8 @@ int loadStyle(styleObj *style) {
     case (STYLE):
       break; /* for string loads */
     case (SYMBOL):
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_SYMBOL]),
+                   &(style->numbindings));
       if ((symbol = getSymbol(3, MS_NUMBER, MS_STRING, MS_BINDING)) == -1)
         return (MS_FAILURE);
       if (symbol == MS_NUMBER) {
@@ -3094,6 +3150,8 @@ int loadStyle(styleObj *style) {
       }
       break;
     case (WIDTH):
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_WIDTH]),
+                   &(style->numbindings));
       if ((symbol = getSymbol(2, MS_NUMBER, MS_BINDING)) == -1)
         return (MS_FAILURE);
       if (symbol == MS_NUMBER) {
@@ -3114,6 +3172,10 @@ int loadStyle(styleObj *style) {
       }
       break;
     case (POLAROFFSET):
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_POLAROFFSET_PIXEL]),
+                   &(style->numbindings));
+      clearBinding(&(style->bindings[MS_STYLE_BINDING_POLAROFFSET_ANGLE]),
+                   &(style->numbindings));
       if ((symbol = getSymbol(2, MS_NUMBER, MS_BINDING)) == -1)
         return (MS_FAILURE);
       if (symbol == MS_NUMBER) {
@@ -5256,6 +5318,8 @@ int loadReferenceMap(referenceMapObj *ref, mapObj *map) {
           return (-1);
         }
         ref->marker = (int)msyynumber;
+        msFree(ref->markername);
+        ref->markername = NULL;
       } else {
         if (ref->markername != NULL)
           msFree(ref->markername);
