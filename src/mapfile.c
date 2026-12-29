@@ -2394,6 +2394,7 @@ int loadExpression(expressionObj *exp) {
   }
   exp->string = msStrdup(msyystring_buffer);
   exp->native_string = NULL;
+  exp->flags = exp->flags & ~MS_EXP_INSENSITIVE;
 
   if (exp->type == MS_ISTRING) {
     exp->flags = exp->flags | MS_EXP_INSENSITIVE;
